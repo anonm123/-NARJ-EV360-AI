@@ -25,7 +25,7 @@ export async function verifyPassword(password: string, stored: string) {
   return crypto.timingSafeEqual(key, expected);
 }
 
-const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
+export const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 
 export async function createSession(userId: string) {
   const token = crypto.randomBytes(32).toString('base64url');
@@ -61,7 +61,7 @@ export async function destroySession() {
 }
 
 export type PublicUser = Omit<User, 'passwordHash'>;
-const toPublic = ({ passwordHash: _ph, ...u }: User): PublicUser => u;
+export const toPublic = ({ passwordHash: _ph, ...u }: User): PublicUser => u;
 
 export async function getCurrentUser(): Promise<PublicUser | null> {
   await seedDemoData();
@@ -71,7 +71,7 @@ export async function getCurrentUser(): Promise<PublicUser | null> {
   const id = sha256(token);
   return read((db) => {
     const s = db.sessions.find((x) => x.id === id);
-    if (!s || new Date(s.expiresAt).getTime() < Date.now()) return null;
+    if (!s || s.kind === 'mobile' || new Date(s.expiresAt).getTime() < Date.now()) return null;
     const u = db.users.find((x) => x.id === s.userId);
     return u && !u.disabledAt ? toPublic(u) : null; // askıya alınan hesap oturumu geçersiz
   });

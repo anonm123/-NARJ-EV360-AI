@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { redirect } from 'next/navigation';
 import { destroySession, getCurrentUser, hashPassword, rateLimit, requireUser, verifyPassword } from '@/lib/server/auth';
-import { keepsAnAdmin } from '@/lib/admin';
+import { DELETE_CONFIRM_TEXT, deleteUserAccount } from '@/lib/server/account';
 import { newId, read, write } from '@/lib/server/db';
 import { flatten, leadSchema, passwordChangeSchema, profileSchema, reservationSchema, vehicleSchema } from '@/lib/validation';
 import { SAMPLE_STATIONS } from '@/lib/data/stations';
@@ -176,7 +176,6 @@ export async function submitLeadAction(_p: FormState, fd: FormData): Promise<For
 }
 
 /* ───────────── Hesap silme (KVKK m.7 / m.11, Google Play hesap silme politikası) ───────────── */
-const DELETE_CONFIRM_TEXT = 'HESABIMI SİL'; // 'use server' dosyası yalnızca async fonksiyon dışa aktarabilir
 const deleteAccountSchema = z.object({
   password: z.string().min(1, 'Parolanızı girin.').max(128),
   confirm: z.string().trim().refine((v) => v.toLocaleUpperCase('tr') === DELETE_CONFIRM_TEXT, `Onay için "${DELETE_CONFIRM_TEXT}" yazın.`),
@@ -197,21 +196,7 @@ export async function deleteOwnAccountAction(_p: FormState, fd: FormData): Promi
   if (!parsed.success) return { errors: flatten(parsed.error) };
   const stored = await read((db) => db.users.find((u) => u.id === user.id)?.passwordHash ?? '');
   if (!stored || !(await verifyPassword(parsed.data.password, stored))) return { errors: { password: 'Parola hatalı.' } };
-  const res = await write((db) => {
-    const u = db.users.find((x) => x.id === user.id);
-    if (!u) return 'notfound';
-    if (!keepsAnAdmin(db.users, u.id, { remove: true })) return 'lastadmin';
-    const email = u.email;
-    db.users = db.users.filter((x) => x.id !== u.id);
-    db.sessions = db.sessions.filter((s) => s.userId !== u.id);
-    db.vehicles = db.vehicles.filter((v) => v.userId !== u.id);
-    db.routes = db.routes.filter((r) => r.userId !== u.id);
-    db.fleet = db.fleet.filter((f) => f.userId !== u.id);
-    db.leads = db.leads.filter((l) => l.email !== email);
-    for (const r of db.reservations) if (r.userId === u.id) r.userId = null;
-    db.audit.push({ id: newId('aud'), at: new Date().toISOString(), actorId: 'silinen-kullanici', actorEmail: '—', action: 'self_deleted', target: 'Kullanıcı kendi hesabını sildi' });
-    return 'deleted';
-  });
+  const res = await deleteUserAccount(user.id);
   if (res === 'lastadmin') return { message: 'Son yönetici hesabı silinemez. Önce başka bir kullanıcıya yönetici rolü verin.' };
   if (res !== 'deleted') return { message: 'Hesap bulunamadı.' };
   await destroySession();

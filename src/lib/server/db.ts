@@ -32,6 +32,8 @@ export interface Session {
   userId: string;
   expiresAt: string;
   createdAt: string;
+  /** 'mobile': uygulamanın Bearer belirteci (çerez olarak kabul edilmez). Yoksa web oturumu. */
+  kind?: 'web' | 'mobile';
 }
 
 export interface UserVehicle {

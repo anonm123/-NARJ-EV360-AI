@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:e2e": "node tests/e2e/smoke.mjs",
     "test:e2e:shots": "node tests/e2e/smoke.mjs --shots",
+    "test:e2e:mobile": "node tests/e2e/mobile-api.mjs",
     "render:images": "node scripts/render-images.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "security": "node scripts/security-check.mjs"
