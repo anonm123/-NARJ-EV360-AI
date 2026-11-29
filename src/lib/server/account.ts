@@ -13,7 +13,9 @@ export async function deleteUserAccount(userId: string): Promise<'deleted' | 'la
   return write((db) => {
     const u = db.users.find((x) => x.id === userId);
     if (!u) return 'notfound' as const;
-    if (!keepsAnAdmin(db.users, u.id, { remove: true })) return 'lastadmin' as const;
+    // Yalnızca SON aktif yöneticinin kendini silmesi engellenir. Sitede hiç yönetici yokken (ör. kurulum öncesi)
+    // sıradan kullanıcıların silme hakkı engellenmemelidir (KVKK m.7).
+    if (u.role === 'admin' && !keepsAnAdmin(db.users, u.id, { remove: true })) return 'lastadmin' as const;
     const email = u.email;
     db.users = db.users.filter((x) => x.id !== u.id);
     db.sessions = db.sessions.filter((s) => s.userId !== u.id); // web + mobil tüm oturumlar

@@ -82,6 +82,21 @@ check('silme sonrası belirteç geçersiz', r.status === 401, r.status);
 r = await call('/login', { method: 'POST', body: { email, password } });
 check('silme sonrası giriş yapılamaz', r.status === 401, r.status);
 
+// Erken erişim talebi
+const leadUrl = `${BASE}/api/mobile/v1/leads`;
+const lead = (body) => fetch(leadUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(async (x) => ({ status: x.status, json: await x.json().catch(() => null) }));
+const leadEmail = `erken-${Date.now()}@example.com`;
+r = await lead({ name: 'Erken Test', email: leadEmail, interest: 'surucu' });
+check('talep: KVKK onayı zorunlu', r.status === 400 && r.json?.errors?.consent, r.status);
+r = await lead({ name: 'Erken Test', email: leadEmail, interest: 'gecersiz', consent: true });
+check('talep: geçersiz ilgi alanı reddedilir', r.status === 400 && r.json?.errors?.interest, r.status);
+r = await lead({ name: 'Erken Test', email: leadEmail, interest: 'filo', company: 'Test AŞ', message: 'Merhaba', consent: true });
+check('talep: kaydedildi (201)', r.status === 201 && r.json?.ok && r.json?.duplicate === false, r.status);
+r = await lead({ name: 'Erken Test', email: leadEmail, interest: 'filo', consent: true });
+check('talep: aynı e-posta tekrar kaydedilmez', r.status === 200 && r.json?.duplicate === true, r.status);
+const health = await fetch(`${BASE}/api/health`).then((x) => x.json());
+check('sağlık: depolama türü bildiriliyor', health.storage === 'file' || health.storage === 'redis', health.storage);
+
 let failed = 0;
 for (const x of results) {
   if (!x.ok) failed++;
