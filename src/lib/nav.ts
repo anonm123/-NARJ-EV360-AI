@@ -54,6 +54,7 @@ export const LEGAL = [
   { href: '/yasal/kvkk', label: 'KVKK Aydınlatma Metni' },
   { href: '/yasal/kullanim-kosullari', label: 'Kullanım Koşulları' },
   { href: '/veri-kaynaklari', label: 'Veri Kaynakları ve Lisanslar' },
+  { href: '/hesap-silme', label: 'Hesap ve Veri Silme' },
 ];
 
 export const ALL_PAGES = NAV.flatMap((g) => g.items);

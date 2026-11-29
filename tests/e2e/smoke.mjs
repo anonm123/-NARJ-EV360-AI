@@ -12,7 +12,7 @@ const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const SHOTS = process.argv.includes('--shots');
 const OUT = 'docs/screenshots';
 const WIDTHS = [320, 360, 390, 430, 768, 1024, 1440];
-const PUBLIC = ['/', '/harita', '/rota', '/hesaplayici', '/garaj', '/operatorler', '/rfid', '/rezervasyon', '/filo', '/analitik', '/asistan', '/mobil', '/is-ortakligi', '/abonelik', '/yatirimci', '/hakkimizda', '/iletisim', '/yasal/gizlilik', '/yasal/kvkk', '/yasal/kullanim-kosullari', '/veri-kaynaklari', '/giris', '/kayit'];
+const PUBLIC = ['/', '/harita', '/rota', '/hesaplayici', '/garaj', '/operatorler', '/rfid', '/rezervasyon', '/filo', '/analitik', '/asistan', '/mobil', '/is-ortakligi', '/abonelik', '/yatirimci', '/hakkimizda', '/iletisim', '/yasal/gizlilik', '/yasal/kvkk', '/yasal/kullanim-kosullari', '/veri-kaynaklari', '/hesap-silme', '/giris', '/kayit'];
 const ADMIN_PAGES = ['/panel/yonetim/kullanicilar', '/panel/yonetim/talepler', '/panel/yonetim/sistem'];
 const PANEL = ['/panel', '/panel/garaj', '/panel/rotalar', '/panel/rezervasyonlar', '/panel/profil', '/panel/filo', '/panel/yonetim'];
 
@@ -256,6 +256,27 @@ for (const w of [390, 1440]) {
   const other = await page.evaluate(() => document.body.innerText.includes('34 NRJ 360'));
   if (!other) pass('kullanıcı alanları ayrık (başka kullanıcının aracı görünmüyor)');
   else fail('veri izolasyonu', 'demo sürücünün aracı göründü');
+  // KVKK / Google Play: kullanıcı kendi hesabını silebilmeli
+  await page.goto(BASE + '/panel/profil');
+  await page.fill('#del-p', 'YanlisParola2026');
+  await page.fill('#del-c', 'HESABIMI SİL');
+  await page.getByRole('button', { name: /kalıcı olarak sil/ }).click();
+  await page.getByText('Parola hatalı.').waitFor();
+  pass('hesap silme: yanlış parola reddediliyor');
+  await page.waitForTimeout(500);
+  await page.fill('#del-p', 'GucluParola2026');
+  await page.fill('#del-c', 'hesabımı sil');
+  await page.getByRole('button', { name: /kalıcı olarak sil/ }).click();
+  await page.waitForURL('**/hesap-silme?durum=silindi', { timeout: 15000 });
+  pass('hesap silme: hesap silindi ve bilgilendirme sayfasına yönlendirildi');
+  await page.goto(BASE + '/panel');
+  if (page.url().includes('/giris')) pass('hesap silme: oturum sonlandırıldı');
+  else fail('hesap silme oturumu', page.url());
+  await page.fill('#lg-email', email);
+  await page.fill('#lg-pw', 'GucluParola2026');
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await page.getByText('E-posta veya parola hatalı.').waitFor();
+  pass('hesap silme: silinen hesapla giriş yapılamıyor');
   await ctx.close();
 }
 

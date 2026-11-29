@@ -1,5 +1,5 @@
 import { PanelHeader } from '@/components/panel/panel-shell';
-import { ProfileForm, PasswordForm } from '@/components/panel/profile-forms';
+import { DeleteAccountForm, ProfileForm, PasswordForm } from '@/components/panel/profile-forms';
 import { Card } from '@/components/ui/card';
 import { requireUser } from '@/lib/server/auth';
 
@@ -18,7 +18,12 @@ export default async function Page() {
             <div><dt className="text-subtle">Oluşturulma</dt><dd className="font-semibold">{new Date(user.createdAt).toLocaleDateString('tr-TR')}</dd></div>
             <div><dt className="text-subtle">Son giriş</dt><dd className="font-semibold">{user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('tr-TR') : '—'}</dd></div>
           </dl>
-          <p className="mt-4 text-xs text-subtle">Verilerinizin silinmesi için KVKK kapsamında iletişim formundan talepte bulunabilirsiniz.</p>
+          <p className="mt-4 text-xs text-subtle">Diğer KVKK m.11 talepleriniz (bilgi, düzeltme, itiraz) için iletişim formunu kullanabilirsiniz.</p>
+        </Card>
+        <Card variant="outline" className="border-danger/30 p-6 lg:col-span-2" id="hesap-sil">
+          <h2 className="font-display text-lg font-semibold text-danger">Hesabı sil</h2>
+          <p className="mt-2 text-sm text-muted">Hesabınız, oturumlarınız, araçlarınız, kayıtlı rotalarınız, filo kayıtlarınız ve aynı e-postayla verdiğiniz erken erişim talepleri <strong className="text-fg">kalıcı olarak silinir</strong>; demo rezervasyonlar sizinle ilişkisi kaldırılarak anonimleştirilir. Bu işlem geri alınamaz.</p>
+          <div className="mt-5 max-w-md"><DeleteAccountForm /></div>
         </Card>
       </div>
     </>

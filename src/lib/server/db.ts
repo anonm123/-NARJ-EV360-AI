@@ -101,7 +101,7 @@ export interface AuditEntry {
   at: string;
   actorId: string;
   actorEmail: string;
-  action: 'role' | 'suspend' | 'activate' | 'sessions_revoked' | 'user_deleted' | 'lead_deleted' | 'export' | 'admin_setup';
+  action: 'role' | 'suspend' | 'activate' | 'sessions_revoked' | 'user_deleted' | 'lead_deleted' | 'export' | 'admin_setup' | 'self_deleted';
   target: string; // e-posta veya kayıt açıklaması
   detail?: string;
 }
