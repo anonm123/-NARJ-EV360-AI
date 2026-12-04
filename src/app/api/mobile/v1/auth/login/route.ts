@@ -1,6 +1,8 @@
 import { findUserByEmail, rateLimit, toPublic, verifyPassword } from '@/lib/server/auth';
 import { seedDemoData } from '@/lib/server/seed';
 import { fail, issueMobileToken, json, mobileUser, readJson } from '@/lib/server/mobile-auth';
+import { write } from '@/lib/server/db';
+import { verifyTotp } from '@/lib/server/totp';
 import { flatten, loginSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
@@ -20,6 +22,21 @@ export async function POST(req: Request) {
   else await verifyPassword(parsed.data.password, DUMMY_HASH).catch(() => false);
   if (!user || !ok) return fail(401, 'E-posta veya parola hatalı.');
   if (user.disabledAt) return fail(403, 'Bu hesap yönetici tarafından askıya alındı. Destek için iletişim sayfasını kullanın.');
+  if (user.mfaEnabledAt) {
+    // İki adımlı doğrulama: parola doğruysa uygulama kodu ister (aynı istek, `code` alanıyla tekrar).
+    const code = typeof body.code === 'string' ? body.code : '';
+    if (!code) return json({ ok: false, mfaRequired: true, message: 'Doğrulayıcı uygulamadaki 6 haneli kodu girin.' }, 401);
+    if (!(await rateLimit(`mfa:${user.id}`, 6, 10 * 60_000))) return fail(429, 'Çok fazla deneme. Lütfen 10 dakika sonra tekrar deneyin.');
+    const ok = await write((db) => {
+      const u = db.users.find((x) => x.id === user.id);
+      if (!u?.mfaSecret) return false;
+      const step = verifyTotp(u.mfaSecret, code, u.mfaLastStep ?? -1);
+      if (step === null) return false;
+      u.mfaLastStep = step;
+      return true;
+    });
+    if (!ok) return json({ ok: false, mfaRequired: true, message: 'Kod hatalı veya süresi geçmiş.', errors: { code: 'Kod hatalı veya süresi geçmiş.' } }, 401);
+  }
   const session = await issueMobileToken(user.id);
   return json({ ok: true, ...session, user: mobileUser(toPublic(user)) });
 }

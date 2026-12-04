@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { read, write, newId, type Role, type User } from './db';
-import { seedDemoData } from './seed';
+import { demoAdminEnabled, seedDemoData } from './seed';
 
 const scrypt = promisify(crypto.scrypt) as (pw: string, salt: Buffer, keylen: number, opts: crypto.ScryptOptions) => Promise<Buffer>;
 const SCRYPT = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
@@ -48,6 +48,37 @@ export async function createSession(userId: string) {
   });
 }
 
+/* ---------------- iki adımlı giriş: parola doğrulandı, kod bekleniyor ---------------- */
+export const MFA_COOKIE = 'narj_mfa';
+const MFA_PENDING_MS = 5 * 60_000;
+
+export async function createMfaPending(userId: string) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  const expires = new Date(Date.now() + MFA_PENDING_MS);
+  await write((db) => {
+    const now = Date.now();
+    db.sessions = db.sessions.filter((s) => new Date(s.expiresAt).getTime() > now && !(s.kind === 'mfa-pending' && s.userId === userId));
+    db.sessions.push({ id: sha256(token), userId, expiresAt: expires.toISOString(), createdAt: new Date().toISOString(), kind: 'mfa-pending' });
+  });
+  (await cookies()).set(MFA_COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', expires });
+}
+
+/** Bekleyen iki adımlı girişin kullanıcı kimliği (yoksa/süresi dolduysa null). */
+export async function readMfaPending(): Promise<{ id: string; userId: string } | null> {
+  const token = (await cookies()).get(MFA_COOKIE)?.value;
+  if (!token) return null;
+  const id = sha256(token);
+  return read((db) => {
+    const s = db.sessions.find((x) => x.id === id && x.kind === 'mfa-pending');
+    return s && new Date(s.expiresAt).getTime() > Date.now() ? { id: s.id, userId: s.userId } : null;
+  });
+}
+
+export async function clearMfaPending(id?: string) {
+  if (id) await write((db) => void (db.sessions = db.sessions.filter((s) => s.id !== id)));
+  (await cookies()).delete(MFA_COOKIE);
+}
+
 export async function destroySession() {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
@@ -60,8 +91,8 @@ export async function destroySession() {
   jar.delete(SESSION_COOKIE);
 }
 
-export type PublicUser = Omit<User, 'passwordHash'>;
-export const toPublic = ({ passwordHash: _ph, ...u }: User): PublicUser => u;
+export type PublicUser = Omit<User, 'passwordHash' | 'mfaSecret' | 'mfaPendingSecret' | 'mfaLastStep'>;
+export const toPublic = ({ passwordHash: _ph, mfaSecret: _ms, mfaPendingSecret: _mp, mfaLastStep: _ml, ...u }: User): PublicUser => u;
 
 export async function getCurrentUser(): Promise<PublicUser | null> {
   await seedDemoData();
@@ -71,16 +102,26 @@ export async function getCurrentUser(): Promise<PublicUser | null> {
   const id = sha256(token);
   return read((db) => {
     const s = db.sessions.find((x) => x.id === id);
-    if (!s || s.kind === 'mobile' || new Date(s.expiresAt).getTime() < Date.now()) return null;
+    if (!s || (s.kind && s.kind !== 'web') || new Date(s.expiresAt).getTime() < Date.now()) return null;
     const u = db.users.find((x) => x.id === s.userId);
     return u && !u.disabledAt ? toPublic(u) : null; // askıya alınan hesap oturumu geçersiz
   });
+}
+
+/**
+ * Yönetici hesapları iki adımlı doğrulama (TOTP) olmadan yönetim işlevlerini kullanamaz.
+ * İstisna: yalnızca test/demo ortamında açılabilen demo yönetici (üretimde NARJ_SEED_DEMO_ADMIN kapalı).
+ */
+export function adminNeedsMfa(user: Pick<PublicUser, 'role' | 'email' | 'mfaEnabledAt'>) {
+  if (user.role !== 'admin' || user.mfaEnabledAt) return false;
+  return !(user.email === 'admin@narj.dev' && demoAdminEnabled());
 }
 
 export async function requireUser(roles?: Role[]): Promise<PublicUser> {
   const user = await getCurrentUser();
   if (!user) redirect('/giris');
   if (roles && !roles.includes(user.role)) redirect('/panel?yetki=yok');
+  if (roles?.includes('admin') && adminNeedsMfa(user)) redirect('/panel/guvenlik?zorunlu=1');
   return user;
 }
 

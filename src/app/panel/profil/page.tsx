@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { PanelHeader } from '@/components/panel/panel-shell';
 import { DeleteAccountForm, ProfileForm, PasswordForm } from '@/components/panel/profile-forms';
 import { Card } from '@/components/ui/card';
@@ -19,6 +20,11 @@ export default async function Page() {
             <div><dt className="text-subtle">Son giriş</dt><dd className="font-semibold">{user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('tr-TR') : '—'}</dd></div>
           </dl>
           <p className="mt-4 text-xs text-subtle">Diğer KVKK m.11 talepleriniz (bilgi, düzeltme, itiraz) için iletişim formunu kullanabilirsiniz.</p>
+        </Card>
+        <Card variant="outline" className="p-6 lg:col-span-2">
+          <h2 className="font-display text-lg font-semibold">İki adımlı doğrulama</h2>
+          <p className="mt-2 text-sm text-muted">{user.mfaEnabledAt ? 'Etkin — girişte doğrulayıcı uygulamadaki kod istenir.' : 'Kapalı. Parolanız ele geçse bile hesabınızı korumak için etkinleştirin.'}</p>
+          <Link href="/panel/guvenlik" className="mt-4 inline-flex min-h-11 items-center font-semibold text-neon hover:underline">{user.mfaEnabledAt ? 'Ayarları gör' : 'Etkinleştir'}</Link>
         </Card>
         <Card variant="outline" className="border-danger/30 p-6 lg:col-span-2" id="hesap-sil">
           <h2 className="font-display text-lg font-semibold text-danger">Hesabı sil</h2>

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { getCurrentUser } from '@/lib/server/auth';
+import { adminNeedsMfa, getCurrentUser } from '@/lib/server/auth';
 import { newId, write } from '@/lib/server/db';
 import { toCsv } from '@/lib/admin';
 
@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 /** GET /api/admin/export?type=users|leads — yalnızca yönetici; kişisel veri içerir, önbelleğe alınmaz, işlem kaydı tutulur. */
 export async function GET(req: NextRequest) {
   const me = await getCurrentUser();
-  if (!me || me.role !== 'admin') return NextResponse.json({ error: 'Yetkisiz' }, { status: 403 });
+  if (!me || me.role !== 'admin' || adminNeedsMfa(me)) return NextResponse.json({ error: 'Yetkisiz' }, { status: 403 });
   const type = req.nextUrl.searchParams.get('type');
   if (type !== 'users' && type !== 'leads') return NextResponse.json({ error: 'type=users|leads' }, { status: 400 });
   const date = (d?: string) => (d ? new Date(d).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' }) : '');

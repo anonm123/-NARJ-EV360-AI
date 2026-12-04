@@ -24,7 +24,8 @@
 - [ ] Hız sınırlamayı paylaşımlı depoya (Redis/Upstash) taşıyın — süreç içi sınırlayıcı çok örnekli dağıtımda yetersizdir.
 - [ ] CSP'de `'unsafe-inline'` yerine **nonce** tabanlı script politikasına geçin.
 - [ ] E-posta doğrulama ve parola sıfırlama akışı ekleyin (transactional e-posta servisi gerekir — ücretli olabilir, onay gerekir).
-- [ ] Yönetici hesabı için 2FA (TOTP/WebAuthn).
+- [x] Yönetici hesabı için 2FA (TOTP, RFC 6238): yöneticiler için zorunlu, diğer kullanıcılar için isteğe bağlı; kod tekrar kullanılamaz, deneme sınırlı; gizli anahtar istemciye gönderilmez. Kurtarma: `NARJ_MFA_RESET_EMAIL` (yalnızca sunucu sahibi). Test: `tests/e2e/mfa.mjs` 18/18, `tests/unit/totp.test.ts` (RFC vektörleri).
+- [ ] WebAuthn / geçiş anahtarı (passkey) desteği.
 - [ ] Gerçek ödeme için lisanslı ödeme kuruluşu (PCI-DSS) entegrasyonu; kart verisi asla sunucudan geçmemeli (hosted fields).
 - [ ] KVKK: VERBİS kaydı, aydınlatma metinlerinin hukuk onayı, veri silme talebi süreci, saklama sürelerinin otomasyonu.
 - [ ] Bağımlılık taraması (`npm audit`, Dependabot) ve gizli anahtar taraması CI'a eklenmeli.

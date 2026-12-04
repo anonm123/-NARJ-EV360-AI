@@ -25,6 +25,11 @@ export interface User {
   createdAt: string;
   lastLoginAt?: string;
   disabledAt?: string; // yönetici tarafından askıya alındıysa
+  /** İki adımlı doğrulama (TOTP). Gizli anahtar istemciye hiçbir zaman gönderilmez. */
+  mfaSecret?: string;
+  mfaEnabledAt?: string;
+  mfaPendingSecret?: string; // kurulum sırasında, doğrulanana kadar
+  mfaLastStep?: number; // aynı kodun tekrar kullanılmasını engeller
 }
 
 export interface Session {
@@ -33,7 +38,7 @@ export interface Session {
   expiresAt: string;
   createdAt: string;
   /** 'mobile': uygulamanın Bearer belirteci (çerez olarak kabul edilmez). Yoksa web oturumu. */
-  kind?: 'web' | 'mobile';
+  kind?: 'web' | 'mobile' | 'mfa-pending';
 }
 
 export interface UserVehicle {
@@ -103,7 +108,7 @@ export interface AuditEntry {
   at: string;
   actorId: string;
   actorEmail: string;
-  action: 'role' | 'suspend' | 'activate' | 'sessions_revoked' | 'user_deleted' | 'lead_deleted' | 'export' | 'admin_setup' | 'self_deleted';
+  action: 'role' | 'suspend' | 'activate' | 'sessions_revoked' | 'user_deleted' | 'lead_deleted' | 'export' | 'admin_setup' | 'self_deleted' | 'mfa_enabled' | 'mfa_disabled' | 'mfa_reset';
   target: string; // e-posta veya kayıt açıklaması
   detail?: string;
 }

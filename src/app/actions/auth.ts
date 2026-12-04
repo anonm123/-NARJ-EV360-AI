@@ -1,7 +1,9 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { createSession, createUser, destroySession, findUserByEmail, rateLimit, verifyPassword } from '@/lib/server/auth';
+import { clearMfaPending, createMfaPending, createSession, createUser, destroySession, findUserByEmail, rateLimit, readMfaPending, verifyPassword } from '@/lib/server/auth';
+import { newId, read, write } from '@/lib/server/db';
+import { verifyTotp } from '@/lib/server/totp';
 import { seedDemoData } from '@/lib/server/seed';
 import { flatten, loginSchema, registerSchema, type FieldErrors } from '@/lib/validation';
 
@@ -34,8 +36,56 @@ export async function loginAction(_prev: FormState, fd: FormData): Promise<FormS
   else await verifyPassword(parsed.data.password, DUMMY_HASH).catch(() => false);
   if (!user || !ok) return { message: 'E-posta veya parola hatalı.', values };
   if (user.disabledAt) return { message: 'Bu hesap yönetici tarafından askıya alındı. Destek için iletişim sayfasını kullanın.', values };
+  if (user.mfaEnabledAt && (await resetMfaIfRequested(user.id, user.email))) {
+    // Kurtarma: site sahibi Render'da NARJ_MFA_RESET_EMAIL tanımladı → MFA sıfırlandı, normal giriş.
+  } else if (user.mfaEnabledAt) {
+    await createMfaPending(user.id);
+    redirect(`/giris/dogrulama?next=${encodeURIComponent(safeNext(fd.get('next')))}`);
+  }
   await createSession(user.id);
   redirect(safeNext(fd.get('next')));
+}
+
+/** Doğrulayıcı uygulamasını kaybeden kullanıcı için sunucu sahibinin açtığı tek kullanımlık kurtarma. */
+async function resetMfaIfRequested(userId: string, email: string) {
+  const target = (process.env.NARJ_MFA_RESET_EMAIL ?? '').trim().toLowerCase();
+  if (!target || target !== email) return false;
+  await write((db) => {
+    const u = db.users.find((x) => x.id === userId);
+    if (!u) return;
+    delete u.mfaSecret;
+    delete u.mfaEnabledAt;
+    delete u.mfaLastStep;
+    db.audit.push({ id: newId('aud'), at: new Date().toISOString(), actorId: u.id, actorEmail: u.email, action: 'mfa_reset', target: u.email, detail: 'NARJ_MFA_RESET_EMAIL ile sıfırlandı' });
+  });
+  return true;
+}
+
+export async function verifyMfaLoginAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const pending = await readMfaPending();
+  if (!pending) redirect('/giris?m=sure');
+  if (!(await rateLimit(`mfa:${pending.userId}`, 6, 10 * 60_000))) return { message: 'Çok fazla deneme. Lütfen 10 dakika sonra tekrar giriş yapın.' };
+  const code = String(fd.get('code') ?? '');
+  const ok = await write((db) => {
+    const u = db.users.find((x) => x.id === pending.userId);
+    if (!u?.mfaSecret || u.disabledAt) return false;
+    const step = verifyTotp(u.mfaSecret, code, u.mfaLastStep ?? -1);
+    if (step === null) return false;
+    u.mfaLastStep = step;
+    return true;
+  });
+  if (!ok) return { errors: { code: 'Kod hatalı veya süresi geçmiş.' } };
+  await clearMfaPending(pending.id);
+  await createSession(pending.userId);
+  redirect(safeNext(fd.get('next')));
+}
+
+/** Giriş sırasında hangi e-posta için kod istendiğini göstermek için (yalnızca maskeli). */
+export async function pendingMfaEmail() {
+  const pending = await readMfaPending();
+  if (!pending) return null;
+  const email = await read((db) => db.users.find((u) => u.id === pending.userId)?.email ?? null);
+  return email ? email.replace(/^(.).*(@.*)$/, '$1•••$2') : null;
 }
 
 export async function registerAction(_prev: FormState, fd: FormData): Promise<FormState> {
