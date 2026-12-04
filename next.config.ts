@@ -44,6 +44,11 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Mobil uygulama güncelleme dosyaları içerik özetiyle adlandırılır; değişmez.
+        source: '/mobile-updates/assets/(.*)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+      {
         source: '/images/(.*)',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },
