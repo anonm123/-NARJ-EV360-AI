@@ -13,6 +13,8 @@ const MESSAGES: Record<string, { ok: boolean; text: string }> = {
   lastadmin: { ok: false, text: 'Son aktif yöneticinin yetkisi kaldırılamaz, askıya alınamaz veya silinemez.' },
   confirm: { ok: false, text: 'Silme onayı için kullanıcının e-posta adresini aynen yazın.' },
   notfound: { ok: false, text: 'Kullanıcı bulunamadı.' },
+  founder: { ok: false, text: 'Kurucu hesabı üzerinde bu işlem yapılamaz.' },
+  noadmin: { ok: false, text: 'Şu an yalnızca kurucu yönetim yetkisine sahip olabilir; ek yönetici atanamaz.' },
 };
 
 export function AdminMessage({ code }: { code?: string }) {

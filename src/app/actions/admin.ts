@@ -7,6 +7,8 @@ import { z } from 'zod';
 import { rateLimit, requireUser, type PublicUser } from '@/lib/server/auth';
 import { write, newId, type AuditEntry, type DB, type Role } from '@/lib/server/db';
 import { keepsAnAdmin } from '@/lib/admin';
+import { isFounder, requireFounder } from '@/lib/server/founder';
+import { purgeUserData } from '@/lib/server/account';
 
 function audit(db: DB, actor: PublicUser, action: AuditEntry['action'], target: string, detail?: string) {
   db.audit.push({ id: newId('aud'), at: new Date().toISOString(), actorId: actor.id, actorEmail: actor.email, action, target, detail });
@@ -29,25 +31,36 @@ export async function adminSetupAction(_prev: SetupState, fd: FormData): Promise
   const given = String(fd.get('code') ?? '');
   const h = (s: string) => crypto.createHash('sha256').update(s).digest();
   if (!crypto.timingSafeEqual(h(given), h(expected))) return { message: 'Kod hatalı.' };
-  await write((db) => {
+  const bound = (process.env.NARJ_FOUNDER_EMAIL ?? '').trim().toLowerCase();
+  if (bound && bound !== user.email) return { message: 'Bu hesap kurucu hesabı olarak tanımlanamaz.' };
+  const res = await write((db) => {
+    if (db.users.some((x) => x.founderAt && !x.disabledAt)) return 'exists';
     const u = db.users.find((x) => x.id === user.id);
-    if (u) u.role = 'admin';
-    audit(db, user, 'admin_setup', user.email, 'kurulum koduyla yönetici yapıldı');
+    if (!u) return 'nouser';
+    u.role = 'admin';
+    u.founderAt = new Date().toISOString();
+    audit(db, user, 'admin_setup', user.email, 'kurulum koduyla kurucu (super admin) yapıldı');
+    return 'ok';
   });
-  redirect('/panel/yonetim?m=setup');
+  if (res === 'exists') return { message: 'Sistemde zaten bir kurucu hesabı var. Kurulum kapalı.' };
+  if (res !== 'ok') return { message: 'Hesap bulunamadı.' };
+  redirect('/panel/guvenlik?zorunlu=1');
 }
 
 /* ───────────── Kullanıcı işlemleri ───────────── */
 const idSchema = z.string().min(3).max(64);
 
 export async function setUserRoleAction(fd: FormData) {
-  const admin = await requireUser(['admin']);
+  const admin = await requireFounder();
   const id = idSchema.parse(fd.get('id'));
   const role = z.enum(['driver', 'fleet', 'operator', 'admin']).parse(fd.get('role')) as Role;
   if (id === admin.id) back(id, 'self');
+  // Şu an yalnızca kurucu yönetim yetkisine sahiptir; ek yönetici açıkça izin verilmedikçe atanamaz.
+  if (role === 'admin' && process.env.NARJ_ALLOW_EXTRA_ADMINS !== '1') back(id, 'noadmin');
   const res = await write((db) => {
     const u = db.users.find((x) => x.id === id);
     if (!u) return 'notfound';
+    if (isFounder(u)) return 'founder';
     if (u.role === role) return 'same';
     if (!keepsAnAdmin(db.users, id, { role })) return 'lastadmin';
     audit(db, admin, 'role', u.email, `${u.role} → ${role}`);
@@ -59,13 +72,14 @@ export async function setUserRoleAction(fd: FormData) {
 }
 
 export async function setUserStatusAction(fd: FormData) {
-  const admin = await requireUser(['admin']);
+  const admin = await requireFounder();
   const id = idSchema.parse(fd.get('id'));
   const op = z.enum(['suspend', 'activate']).parse(fd.get('op'));
   if (id === admin.id) back(id, 'self');
   const res = await write((db) => {
     const u = db.users.find((x) => x.id === id);
     if (!u) return 'notfound';
+    if (isFounder(u)) return 'founder';
     if (op === 'suspend') {
       if (!keepsAnAdmin(db.users, id, { disable: true })) return 'lastadmin';
       u.disabledAt = new Date().toISOString();
@@ -82,12 +96,13 @@ export async function setUserStatusAction(fd: FormData) {
 }
 
 export async function revokeSessionsAction(fd: FormData) {
-  const admin = await requireUser(['admin']);
+  const admin = await requireFounder();
   const id = idSchema.parse(fd.get('id'));
   if (id === admin.id) back(id, 'self');
   const res = await write((db) => {
     const u = db.users.find((x) => x.id === id);
     if (!u) return 'notfound';
+    if (isFounder(u)) return 'founder';
     const n = db.sessions.filter((s) => s.userId === id).length;
     db.sessions = db.sessions.filter((s) => s.userId !== id);
     audit(db, admin, 'sessions_revoked', u.email, `${n} oturum`);
@@ -99,13 +114,14 @@ export async function revokeSessionsAction(fd: FormData) {
 
 /** Kalıcı silme (KVKK silme talebi vb.). Onay için kullanıcının e-postası yazılmalıdır. */
 export async function deleteUserAction(fd: FormData) {
-  const admin = await requireUser(['admin']);
+  const admin = await requireFounder();
   const id = idSchema.parse(fd.get('id'));
   const confirm = String(fd.get('confirm') ?? '').trim().toLowerCase();
   if (id === admin.id) back(id, 'self');
   const res = await write((db) => {
     const u = db.users.find((x) => x.id === id);
     if (!u) return 'notfound';
+    if (isFounder(u)) return 'founder';
     if (confirm !== u.email) return 'confirm';
     if (!keepsAnAdmin(db.users, id, { remove: true })) return 'lastadmin';
     db.users = db.users.filter((x) => x.id !== id);
@@ -113,6 +129,8 @@ export async function deleteUserAction(fd: FormData) {
     db.vehicles = db.vehicles.filter((v) => v.userId !== id);
     db.routes = db.routes.filter((r) => r.userId !== id);
     db.fleet = db.fleet.filter((f) => f.userId !== id);
+    db.leads = db.leads.filter((l) => l.email !== u.email);
+    purgeUserData(db, id, u.email);
     for (const r of db.reservations) if (r.userId === id) r.userId = null; // demo kayıtları anonimleşir
     audit(db, admin, 'user_deleted', u.email);
     return 'deleted';
@@ -123,7 +141,7 @@ export async function deleteUserAction(fd: FormData) {
 }
 
 export async function deleteLeadAction(fd: FormData) {
-  const admin = await requireUser(['admin']);
+  const admin = await requireFounder();
   const id = idSchema.parse(fd.get('id'));
   await write((db) => {
     const l = db.leads.find((x) => x.id === id);

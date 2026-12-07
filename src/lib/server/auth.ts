@@ -30,14 +30,17 @@ export const sha256 = (s: string) => crypto.createHash('sha256').update(s).diges
 export async function createSession(userId: string) {
   const token = crypto.randomBytes(32).toString('base64url');
   const expires = new Date(Date.now() + SESSION_DAYS * 864e5);
+  const { requestMeta, ipHashWith } = await import('./founder');
+  const meta = await requestMeta();
   await write((db) => {
     // süresi dolmuş oturumları temizle
     const now = Date.now();
     db.sessions = db.sessions.filter((s) => new Date(s.expiresAt).getTime() > now);
-    db.sessions.push({ id: sha256(token), userId, expiresAt: expires.toISOString(), createdAt: new Date().toISOString() });
+    db.sessions.push({ id: sha256(token), userId, expiresAt: expires.toISOString(), createdAt: new Date().toISOString(), ipHash: ipHashWith(db, meta.ip), agent: meta.agent, lastSeenAt: new Date().toISOString() });
     const u = db.users.find((x) => x.id === userId);
     if (u) u.lastLoginAt = new Date().toISOString();
   });
+  (await import('./metrics')).trackActive(userId); // giriş = o günün aktif kullanıcısı
   const jar = await cookies();
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
@@ -100,12 +103,33 @@ export async function getCurrentUser(): Promise<PublicUser | null> {
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const id = sha256(token);
-  return read((db) => {
+  const found = await read((db) => {
     const s = db.sessions.find((x) => x.id === id);
     if (!s || (s.kind && s.kind !== 'web') || new Date(s.expiresAt).getTime() < Date.now()) return null;
     const u = db.users.find((x) => x.id === s.userId);
-    return u && !u.disabledAt ? toPublic(u) : null; // askıya alınan hesap oturumu geçersiz
+    return u && !u.disabledAt ? { user: toPublic(u), lastSeenAt: s.lastSeenAt } : null; // askıya alınan hesap oturumu geçersiz
   });
+  if (!found) return null;
+  await touchSession(id, found.user.id, found.lastSeenAt);
+  return found.user;
+}
+
+/**
+ * Etkinlik zamanı (anlık aktif kullanıcı ve günlük/haftalık/aylık tekil kullanıcı sayısı için).
+ * Yazma yükünü azaltmak için oturum başına en fazla 5 dakikada bir güncellenir.
+ */
+const TOUCH_MS = 5 * 60_000;
+export async function touchSession(sessionId: string, userId: string, lastSeenAt?: string) {
+  if (lastSeenAt && Date.now() - new Date(lastSeenAt).getTime() < TOUCH_MS) return;
+  const now = new Date().toISOString();
+  const { trackActive } = await import('./metrics');
+  trackActive(userId);
+  await write((db) => {
+    const s = db.sessions.find((x) => x.id === sessionId);
+    if (s) s.lastSeenAt = now;
+    const u = db.users.find((x) => x.id === userId);
+    if (u) u.lastSeenAt = now;
+  }).catch(() => {});
 }
 
 /**
@@ -133,9 +157,19 @@ export async function findUserByEmail(email: string) {
 export async function createUser(data: { email: string; name: string; password: string; role: Role; company?: string }) {
   const passwordHash = await hashPassword(data.password);
   const email = data.email.trim().toLowerCase();
+  const { pushAlert, ipHashWith, requestMeta, maskEmail } = await import('./founder');
+  const meta = await requestMeta().catch(() => ({ ip: 'local', agent: '' }));
   return write((db) => {
     if (db.users.some((u) => u.email === email)) throw new Error('EMAIL_TAKEN');
-    const user: User = { id: newId('usr'), email, name: data.name.trim(), role: data.role, company: data.company?.trim() || undefined, passwordHash, createdAt: new Date().toISOString() };
+    const ipHash = ipHashWith(db, meta.ip);
+    pushAlert(db, 'yeni_kullanici', `Yeni kayıt: ${data.name.trim().slice(0, 40)}`, `${maskEmail(email)} · ${data.role}`, '/kurucu/kullanicilar');
+    // Olağan dışı hareket: aynı ağdan 1 saatte 10'dan fazla kayıt
+    const hour = Date.now() - 3600_000;
+    const burst = db.security.filter((e) => e.type === 'login_ok' && e.detail === 'kayıt' && e.ipHash === ipHash && new Date(e.at).getTime() > hour).length;
+    if (burst >= 10) pushAlert(db, 'olagan_disi', 'Aynı ağdan kısa sürede çok sayıda kayıt', `${burst + 1} kayıt / 1 saat — bot olabilir`, '/kurucu/guvenlik', 'uyari');
+    db.security.push({ id: newId('sec'), at: new Date().toISOString(), type: 'login_ok', who: maskEmail(email), ipHash, agent: meta.agent, detail: 'kayıt' });
+    db.counters.userSeq = Math.max(db.counters.userSeq, db.users.length) + 1;
+    const user: User = { id: newId('usr'), seq: db.counters.userSeq, email, name: data.name.trim(), role: data.role, company: data.company?.trim() || undefined, passwordHash, createdAt: new Date().toISOString() };
     db.users.push(user);
     return toPublic(user);
   });

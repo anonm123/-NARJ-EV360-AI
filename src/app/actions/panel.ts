@@ -10,6 +10,7 @@ import { flatten, leadSchema, passwordChangeSchema, profileSchema, reservationSc
 import { SAMPLE_STATIONS } from '@/lib/data/stations';
 import { cityById } from '@/lib/data/cities';
 import type { FormState } from './auth';
+import { leadAlert } from '@/lib/server/founder';
 
 /* ───────────── Garaj ───────────── */
 export async function addVehicleAction(_p: FormState, fd: FormData): Promise<FormState> {
@@ -168,6 +169,7 @@ export async function submitLeadAction(_p: FormState, fd: FormData): Promise<For
   const duplicate = await write((db) => {
     if (db.leads.some((l) => l.email === parsed.data.email)) return true;
     db.leads.push({ id: newId('lead'), name: parsed.data.name, email: parsed.data.email, company: parsed.data.company || undefined, interest: parsed.data.interest, message: parsed.data.message || undefined, consent: true, createdAt: new Date().toISOString() });
+    leadAlert(db, parsed.data.name, parsed.data.interest, parsed.data.company);
     return false;
   });
   if (duplicate) return { ok: true, message: 'Bu e-posta adresi zaten erken erişim listesinde. Tekrar kaydetmenize gerek yok.' };

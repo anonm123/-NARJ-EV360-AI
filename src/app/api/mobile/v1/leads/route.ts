@@ -2,6 +2,7 @@ import { rateLimit } from '@/lib/server/auth';
 import { newId, write } from '@/lib/server/db';
 import { fail, json, readJson } from '@/lib/server/mobile-auth';
 import { flatten, leadSchema } from '@/lib/validation';
+import { leadAlert } from '@/lib/server/founder';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +18,7 @@ export async function POST(req: Request) {
   const duplicate = await write((db) => {
     if (db.leads.some((l) => l.email === d.email)) return true;
     db.leads.push({ id: newId('lead'), name: d.name, email: d.email, company: d.company || undefined, interest: d.interest, message: d.message || undefined, consent: true, createdAt: new Date().toISOString() });
+    leadAlert(db, d.name, d.interest, d.company);
     return false;
   });
   if (duplicate) return json({ ok: true, duplicate: true, message: 'Bu e-posta adresi zaten erken erişim listesinde. Tekrar kaydetmenize gerek yok.' });

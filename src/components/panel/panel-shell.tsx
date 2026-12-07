@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, CarFront, Route, CalendarClock, Truck, ShieldCheck, UserRound, LogOut, Map, ExternalLink } from 'lucide-react';
+import { LayoutDashboard, CarFront, Route, CalendarClock, Truck, ShieldCheck, UserRound, LogOut, Map, ExternalLink, MessageSquare, Crown } from 'lucide-react';
 import { logoutAction } from '@/app/actions/auth';
 import { Logo } from '@/components/site/logo';
 import { cn } from '@/lib/utils';
@@ -10,19 +10,21 @@ import { cn } from '@/lib/utils';
 const ROLE_LABEL = { driver: 'Sürücü', fleet: 'Filo yöneticisi', operator: 'Operatör', admin: 'Yönetici' } as const;
 type Role = keyof typeof ROLE_LABEL;
 
-const ITEMS: { href: string; label: string; short: string; icon: typeof LayoutDashboard; roles?: Role[] }[] = [
+const ITEMS: { href: string; label: string; short: string; icon: typeof LayoutDashboard; roles?: Role[]; founder?: boolean }[] = [
   { href: '/panel', label: 'Genel bakış', short: 'Özet', icon: LayoutDashboard },
   { href: '/panel/garaj', label: 'Garajım', short: 'Garaj', icon: CarFront },
   { href: '/panel/rotalar', label: 'Rotalarım', short: 'Rotalar', icon: Route },
   { href: '/panel/rezervasyonlar', label: 'Rezervasyonlar', short: 'Rezerv.', icon: CalendarClock },
+  { href: '/panel/mesajlar', label: 'Mesajlarım', short: 'Mesaj', icon: MessageSquare },
   { href: '/panel/filo', label: 'Filo paneli', short: 'Filo', icon: Truck, roles: ['fleet', 'admin'] },
-  { href: '/panel/yonetim', label: 'Yönetim', short: 'Yönetim', icon: ShieldCheck, roles: ['admin'] },
+  { href: '/kurucu', label: 'Founder Control Center', short: 'Kurucu', icon: Crown, founder: true },
+  { href: '/panel/yonetim', label: 'Yönetim', short: 'Yönetim', icon: ShieldCheck, founder: true },
   { href: '/panel/profil', label: 'Profil & güvenlik', short: 'Profil', icon: UserRound },
 ];
 
-export function PanelShell({ user, children }: { user: { name: string; email: string; role: Role; company?: string }; children: React.ReactNode }) {
+export function PanelShell({ user, children }: { user: { name: string; email: string; role: Role; company?: string; founder?: boolean; unread?: number }; children: React.ReactNode }) {
   const pathname = usePathname();
-  const items = ITEMS.filter((i) => !i.roles || i.roles.includes(user.role));
+  const items = ITEMS.filter((i) => (!i.roles || i.roles.includes(user.role)) && (!i.founder || user.founder));
   const active = (href: string) => (href === '/panel' ? pathname === '/panel' : pathname.startsWith(href));
   const mobileItems = items.filter((i) => ['/panel', '/panel/garaj', '/panel/rotalar', '/panel/rezervasyonlar', '/panel/profil'].includes(i.href)).slice(0, 5);
 

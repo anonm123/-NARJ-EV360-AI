@@ -6,14 +6,14 @@ import { AdminMessage, RoleBadge, StatusPill, fmtDate } from '@/components/panel
 import { Card } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { requireUser } from '@/lib/server/auth';
+import { requireFounder } from '@/lib/server/founder';
 import { read } from '@/lib/server/db';
 import { ACTION_LABEL } from '@/lib/admin';
 import { deleteUserAction, revokeSessionsAction, setUserRoleAction, setUserStatusAction } from '@/app/actions/admin';
 
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ m?: string }> }) {
   const [{ id }, { m }] = await Promise.all([params, searchParams]);
-  const me = await requireUser(['admin']);
+  const me = await requireFounder();
   const now = Date.now();
   const d = await read((db) => {
     const u = db.users.find((x) => x.id === id);

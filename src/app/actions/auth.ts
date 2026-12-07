@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { clearMfaPending, createMfaPending, createSession, createUser, destroySession, findUserByEmail, rateLimit, readMfaPending, verifyPassword } from '@/lib/server/auth';
 import { newId, read, write } from '@/lib/server/db';
 import { verifyTotp } from '@/lib/server/totp';
+import { recordLogin } from '@/lib/server/founder';
+import { flagOn, FLAG_OFF_MESSAGE } from '@/lib/server/config';
 import { seedDemoData } from '@/lib/server/seed';
 import { flatten, loginSchema, registerSchema, type FieldErrors } from '@/lib/validation';
 
@@ -34,7 +36,10 @@ export async function loginAction(_prev: FormState, fd: FormData): Promise<FormS
   let ok = false;
   if (user) ok = await verifyPassword(parsed.data.password, user.passwordHash);
   else await verifyPassword(parsed.data.password, DUMMY_HASH).catch(() => false);
-  if (!user || !ok) return { message: 'E-posta veya parola hatalı.', values };
+  if (!user || !ok) {
+    await recordLogin({ email: parsed.data.email, userId: user?.id, ok: false, stage: 'password' });
+    return { message: 'E-posta veya parola hatalı.', values };
+  }
   if (user.disabledAt) return { message: 'Bu hesap yönetici tarafından askıya alındı. Destek için iletişim sayfasını kullanın.', values };
   if (user.mfaEnabledAt && (await resetMfaIfRequested(user.id, user.email))) {
     // Kurtarma: site sahibi Render'da NARJ_MFA_RESET_EMAIL tanımladı → MFA sıfırlandı, normal giriş.
@@ -42,6 +47,7 @@ export async function loginAction(_prev: FormState, fd: FormData): Promise<FormS
     await createMfaPending(user.id);
     redirect(`/giris/dogrulama?next=${encodeURIComponent(safeNext(fd.get('next')))}`);
   }
+  await recordLogin({ email: user.email, userId: user.id, ok: true, stage: 'password' });
   await createSession(user.id);
   redirect(safeNext(fd.get('next')));
 }
@@ -74,6 +80,8 @@ export async function verifyMfaLoginAction(_prev: FormState, fd: FormData): Prom
     u.mfaLastStep = step;
     return true;
   });
+  const email = await read((db) => db.users.find((u) => u.id === pending.userId)?.email ?? '');
+  await recordLogin({ email, userId: pending.userId, ok, stage: 'mfa' });
   if (!ok) return { errors: { code: 'Kod hatalı veya süresi geçmiş.' } };
   await clearMfaPending(pending.id);
   await createSession(pending.userId);
@@ -91,6 +99,7 @@ export async function pendingMfaEmail() {
 export async function registerAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const raw = Object.fromEntries(fd) as Record<string, string>;
   const values = { name: raw.name ?? '', email: raw.email ?? '', role: raw.role ?? 'driver', company: raw.company ?? '' };
+  if (!(await flagOn('registration'))) return { message: FLAG_OFF_MESSAGE, values };
   if (!(await rateLimit('register', 10, 60 * 60_000))) return { message: 'Çok fazla kayıt denemesi. Daha sonra tekrar deneyin.', values };
   const parsed = registerSchema.safeParse(raw);
   if (!parsed.success) return { errors: flatten(parsed.error), values };

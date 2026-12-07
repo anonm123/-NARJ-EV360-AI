@@ -3,6 +3,7 @@ import { seedDemoData } from '@/lib/server/seed';
 import { fail, issueMobileToken, json, mobileUser, readJson } from '@/lib/server/mobile-auth';
 import { write } from '@/lib/server/db';
 import { verifyTotp } from '@/lib/server/totp';
+import { recordLogin } from '@/lib/server/founder';
 import { flatten, loginSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,10 @@ export async function POST(req: Request) {
   // Kullanıcı yoksa da sabit süreli doğrulama yap (kullanıcı adı tahminini zorlaştırır)
   if (user) ok = await verifyPassword(parsed.data.password, user.passwordHash);
   else await verifyPassword(parsed.data.password, DUMMY_HASH).catch(() => false);
-  if (!user || !ok) return fail(401, 'E-posta veya parola hatalı.');
+  if (!user || !ok) {
+    await recordLogin({ email: parsed.data.email, userId: user?.id, ok: false, stage: 'password', req });
+    return fail(401, 'E-posta veya parola hatalı.');
+  }
   if (user.disabledAt) return fail(403, 'Bu hesap yönetici tarafından askıya alındı. Destek için iletişim sayfasını kullanın.');
   if (user.mfaEnabledAt) {
     // İki adımlı doğrulama: parola doğruysa uygulama kodu ister (aynı istek, `code` alanıyla tekrar).
@@ -35,8 +39,10 @@ export async function POST(req: Request) {
       u.mfaLastStep = step;
       return true;
     });
+    await recordLogin({ email: user.email, userId: user.id, ok, stage: 'mfa', req });
     if (!ok) return json({ ok: false, mfaRequired: true, message: 'Kod hatalı veya süresi geçmiş.', errors: { code: 'Kod hatalı veya süresi geçmiş.' } }, 401);
   }
-  const session = await issueMobileToken(user.id);
+  if (!user.mfaEnabledAt) await recordLogin({ email: user.email, userId: user.id, ok: true, stage: 'password', req });
+  const session = await issueMobileToken(user.id, req);
   return json({ ok: true, ...session, user: mobileUser(toPublic(user)) });
 }

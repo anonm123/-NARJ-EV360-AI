@@ -1,12 +1,12 @@
 import { AlertTriangle } from 'lucide-react';
 import { AdminTabs } from '@/components/panel/admin-tabs';
-import { requireUser } from '@/lib/server/auth';
+import { requireFounder } from '@/lib/server/founder';
 import { STORAGE_BACKEND } from '@/lib/server/db';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  await requireUser(['admin']);
+  await requireFounder();
   const ephemeral = STORAGE_BACKEND === 'file' && process.env.NODE_ENV === 'production';
   return (
     <>

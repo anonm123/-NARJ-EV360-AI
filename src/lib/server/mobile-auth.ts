@@ -2,7 +2,7 @@ import 'server-only';
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { read, write } from './db';
-import { sha256, toPublic, type PublicUser } from './auth';
+import { sha256, toPublic, touchSession, type PublicUser } from './auth';
 
 /**
  * Mobil uygulama oturumları — Bearer belirteci.
@@ -13,16 +13,19 @@ import { sha256, toPublic, type PublicUser } from './auth';
 const MOBILE_SESSION_DAYS = 30;
 const TOKEN_RE = /^nm_[A-Za-z0-9_-]{43}$/;
 
-export async function issueMobileToken(userId: string) {
+export async function issueMobileToken(userId: string, req?: Request) {
   const token = `nm_${crypto.randomBytes(32).toString('base64url')}`;
   const expiresAt = new Date(Date.now() + MOBILE_SESSION_DAYS * 864e5).toISOString();
+  const { requestMeta, ipHashWith } = await import('./founder');
+  const meta = await requestMeta(req);
   await write((db) => {
     const now = Date.now();
     db.sessions = db.sessions.filter((s) => new Date(s.expiresAt).getTime() > now);
-    db.sessions.push({ id: sha256(token), userId, expiresAt, createdAt: new Date().toISOString(), kind: 'mobile' });
+    db.sessions.push({ id: sha256(token), userId, expiresAt, createdAt: new Date().toISOString(), kind: 'mobile', ipHash: ipHashWith(db, meta.ip), agent: meta.agent, lastSeenAt: new Date().toISOString() });
     const u = db.users.find((x) => x.id === userId);
     if (u) u.lastLoginAt = new Date().toISOString();
   });
+  (await import('./metrics')).trackActive(userId);
   return { token, expiresAt };
 }
 
@@ -36,12 +39,15 @@ export async function getBearerUser(req: Request): Promise<PublicUser | null> {
   const token = bearer(req);
   if (!token) return null;
   const id = sha256(token);
-  return read((db) => {
+  const found = await read((db) => {
     const s = db.sessions.find((x) => x.id === id);
     if (!s || s.kind !== 'mobile' || new Date(s.expiresAt).getTime() < Date.now()) return null;
     const u = db.users.find((x) => x.id === s.userId);
-    return u && !u.disabledAt ? toPublic(u) : null;
+    return u && !u.disabledAt ? { user: toPublic(u), lastSeenAt: s.lastSeenAt } : null;
   });
+  if (!found) return null;
+  await touchSession(id, found.user.id, found.lastSeenAt);
+  return found.user;
 }
 
 export async function revokeBearer(req: Request) {

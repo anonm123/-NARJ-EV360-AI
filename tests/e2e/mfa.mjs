@@ -56,7 +56,7 @@ await page.waitForURL('**/panel/guvenlik**');
 check('yeni yönetici MFA kurulumuna yönlendirilir', page.url().includes('/panel/guvenlik') && page.url().includes('zorunlu=1'), page.url());
 
 const exp = await ctx.request.get(BASE + '/api/admin/export?type=users');
-check('MFA olmadan CSV dışa aktarma reddedilir', exp.status() === 403, exp.status());
+check('MFA olmadan CSV dışa aktarma reddedilir', exp.status() === 404 || exp.status() === 403, exp.status());
 
 const secret = (await page.textContent('[data-testid=mfa-secret]')).trim();
 check('kurulum anahtarı gösteriliyor', /^[A-Z2-7 ]{30,}$/.test(secret), secret.length);
