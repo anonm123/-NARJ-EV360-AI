@@ -28,6 +28,11 @@ const SECRET_PATTERNS = [
   ['google-api-key', /\bAIza[0-9A-Za-z_-]{35}\b/],
   ['slack-token', /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/],
   ['private-key-block', /-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/],
+  ['upstash-adresi', /\bhttps:\/\/[a-z0-9-]+\.upstash\.io\b/],
+  ['render-api-key', /\brnd_[A-Za-z0-9]{20,}\b/],
+  ['jwt', /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/],
+  // Kişisel e-posta adresleri depoya yazılmaz (kurucu e-postası yalnızca NARJ_FOUNDER_EMAIL ortam değişkeninde)
+  ['kisisel-eposta', /\b[A-Za-z0-9._%+-]+@(gmail|googlemail|hotmail|outlook|yahoo|icloud|yandex|live|msn)\.(com|com\.tr)\b/i],
 ];
 for (const f of textFiles) {
   if (isLock(f) || f === 'scripts/security-check.mjs') continue;

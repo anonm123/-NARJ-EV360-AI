@@ -171,6 +171,19 @@ jobs:
       - name: 320–1440 px taşma, bağlantı, düğme, giriş/kayıt, panel ve akış testleri
         id: e2e
         run: npm run test:e2e:shots
+      - name: Gizli bilgi sızıntısı testi (sahte kanarya değerleri istemciye/yanıtlara sızmamalı)
+        env:
+          NARJ_SEED_DEMO: '0'
+          NARJ_SEED_DEMO_ADMIN: '0'
+          # Bunlar GERÇEK DEĞİL; yalnızca bu test için uydurulmuş kanarya değerleridir.
+          NARJ_ADMIN_SETUP_CODE: kanarya-kurulum-7f3a9c21e5
+          NARJ_DATA_KEY: kanarya-veri-anahtari-0b8e4d6a2c9f1357
+          NARJ_FOUNDER_EMAIL: kanarya.kurucu.4821@example.com
+          NARJ_MFA_RESET_EMAIL: kanarya.sifirlama.9375@example.com
+        run: |
+          NARJ_DATA_DIR="$RUNNER_TEMP/sizinti" PORT=3100 nohup npm start > leak-server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3100 > /dev/null && break; sleep 1; done
+          BASE_URL=http://localhost:3100 node scripts/secret-leak-check.mjs
       - name: Test raporu
         if: ${{ always() }}
         run: node scripts/e2e-summary.mjs
