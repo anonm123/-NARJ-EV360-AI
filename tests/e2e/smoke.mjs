@@ -226,9 +226,14 @@ for (const w of [390, 1440]) {
   if ((await page.getByText('Test aracı').count()) > 0) pass('panelde araç ekleme');
   else fail('araç ekleme', 'liste güncellenmedi');
   if (SHOTS) await page.screenshot({ path: path.join(OUT, 'panel-garaj-390.png'), fullPage: false });
-  await page.goto(BASE + '/panel/yonetim');
-  if (page.url().includes('yetki=yok')) pass('sürücü rolü yönetim sayfasına erişemiyor');
-  else fail('rol yetkisi', page.url());
+  // Yönetim alanları yalnızca kurucuya açıktır; diğer herkese varlığı doğrulanmadan 404 döner.
+  const adminRes = await page.goto(BASE + '/panel/yonetim');
+  if (adminRes?.status() === 404 || page.url().includes('yetki=yok')) pass('sürücü rolü yönetim sayfasına erişemiyor');
+  else fail('rol yetkisi', `${adminRes?.status()} ${page.url()}`);
+  const fccRes = await page.goto(BASE + '/kurucu');
+  if (fccRes?.status() === 404) pass('sürücü rolü kurucu merkezine erişemiyor (404)');
+  else fail('kurucu merkezi yetkisi', `${fccRes?.status()} ${page.url()}`);
+  await page.goto(BASE + '/panel');
   await page.getByRole('button', { name: 'Çıkış yap' }).first().click();
   await page.waitForURL(BASE + '/');
   await page.goto(BASE + '/panel');
@@ -333,7 +338,7 @@ for (const [email, label] of [['admin@narj.dev', 'admin'], ['filo@narj.dev', 'fi
     fail('yönetim: askıya alma', p2.url());
   }
   const anon = await ctx2.request.get(BASE + '/api/admin/export?type=users');
-  if (anon.status() === 403) pass('yönetim: CSV dışa aktarma yetkisiz kişiye kapalı (403)');
+  if (anon.status() === 403 || anon.status() === 404) pass('yönetim: CSV dışa aktarma yetkisiz kişiye kapalı (404)');
   else fail('yönetim: CSV yetkisi', `HTTP ${anon.status()}`);
   await ctx2.close();
   await page.goto(detailUrl);

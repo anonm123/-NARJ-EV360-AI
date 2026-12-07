@@ -1,6 +1,6 @@
 {
   "base": "http://localhost:3100",
-  "at": "2026-12-07T11:43:14.984Z",
+  "at": "2026-12-07T11:58:30.651Z",
   "results": [
     {
       "ok": true,
@@ -40,7 +40,7 @@
     {
       "ok": true,
       "name": "kayıt formu boş gönderimde doğrulama hatası gösteriyor",
-      "detail": "5 hata"
+      "detail": "1 hata"
     },
     {
       "ok": true,
@@ -63,14 +63,154 @@
       "detail": ""
     },
     {
-      "ok": false,
-      "name": "rol yetkisi",
-      "detail": "http://localhost:3100/panel/yonetim"
+      "ok": true,
+      "name": "sürücü rolü yönetim sayfasına erişemiyor",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "sürücü rolü kurucu merkezine erişemiyor (404)",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "çıkış sonrası panel korumalı",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "aynı e-posta ile tekrar kayıt reddediliyor",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "yeniden giriş: kullanıcının kendi verisi korunuyor",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "kullanıcı alanları ayrık (başka kullanıcının aracı görünmüyor)",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "hesap silme: yanlış parola reddediliyor",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "hesap silme: hesap silindi ve bilgilendirme sayfasına yönlendirildi",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "hesap silme: oturum sonlandırıldı",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "hesap silme: silinen hesapla giriş yapılamıyor",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "admin demo hesabıyla giriş ve panel sayfaları",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "filo demo hesabıyla giriş ve panel sayfaları",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "yönetim: kullanıcı araması",
+      "detail": "1 sonuç"
+    },
+    {
+      "ok": true,
+      "name": "yönetim: askıya alınan hesap giriş yapamıyor",
+      "detail": ""
     },
     {
       "ok": false,
-      "name": "beklenmeyen hata",
-      "detail": "locator.click: Timeout 30000ms exceeded."
+      "name": "yönetim: CSV yetkisi",
+      "detail": "HTTP 404"
+    },
+    {
+      "ok": true,
+      "name": "yönetim: hesap yeniden etkinleştirildi",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "yönetim: kullanıcı CSV dışa aktarma",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "yönetim: işlem kayıt defteri tutuluyor",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "rezervasyon: geçersiz kart (Luhn) reddediliyor",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "rezervasyon demo akışı tamamlanıyor",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "hesaplayıcı UI doğru sonucu gösteriyor (₺415)",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "rota: OSRM gerçek karayolu mesafesi (İstanbul→Ankara)",
+      "detail": "443 km"
+    },
+    {
+      "ok": true,
+      "name": "rota: şarj planı ya gerçek istasyonla kuruldu ya da açıkça \"bulunamadı\" dedi",
+      "detail": "kaynaklarda uygun DC istasyon yok/erişilemedi"
+    },
+    {
+      "ok": true,
+      "name": "asistan rota sorusunu hesaplayarak yanıtlıyor",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "harita: /api/stations yanıtı (Konya)",
+      "detail": "0 istasyon · epdk:hata (epdk bağlantı hatası (ENOTFOUND) · saatlik sorgu sınırı nedeniyle 60 dk sonra yeniden denenecek), ocm:hata (OPENCHARGEMAP_API_KEY tanımlı değil), osm:hata (osm HTTP 503)"
+    },
+    {
+      "ok": true,
+      "name": "harita: liste API verisiyle tutarlı",
+      "detail": "0 satır"
+    },
+    {
+      "ok": true,
+      "name": "harita: kaynak durumu kullanıcıya gösteriliyor",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "harita: soket filtresi çalışıyor",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "güvenlik başlıkları mevcut",
+      "detail": "content-security-policy, x-frame-options, x-content-type-options, referrer-policy, permissions-policy"
+    },
+    {
+      "ok": true,
+      "name": "X-Powered-By gizli",
+      "detail": ""
     }
   ]
 }
