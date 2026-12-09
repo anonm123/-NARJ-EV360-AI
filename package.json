@@ -65,6 +65,7 @@
   "overrides": {
     "next": {
       "postcss": "^8.5.33"
-    }
+    },
+    "cross-spawn": "7.1.2"
   }
 }
