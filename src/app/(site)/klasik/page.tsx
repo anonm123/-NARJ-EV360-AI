@@ -15,6 +15,8 @@ import { planRoute } from '@/lib/calc/route';
 import { cityById, CITIES } from '@/lib/data/cities';
 import { turkeyPath, projector } from '@/lib/geo';
 
+export const metadata = { title: 'Önceki ana sayfa', robots: { index: false } };
+
 export default function HomePage() {
   const plan = planRoute({
     from: cityById('istanbul')!,
