@@ -29,3 +29,21 @@ services:
       # Değeri Render panelinde girin; depoya yazmayın. Ayrıntı: docs/DEPLOY.md → Yönetim paneli.
       - key: NARJ_ADMIN_SETUP_CODE
         sync: false
+      # Kalıcı veri deposu (Upstash Redis, ücretsiz katman) — değerleri Render panelinde girin.
+      # Upstash adları (UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN) da kabul edilir.
+      - key: KV_REST_API_URL
+        sync: false
+      - key: KV_REST_API_TOKEN
+        sync: false
+      # Kurucu hesabının e-postası ve hassas alanların şifreleme anahtarı (en az 32 karakter, rastgele; sonradan DEĞİŞTİRMEYİN).
+      - key: NARJ_FOUNDER_EMAIL
+        sync: false
+      - key: NARJ_DATA_KEY
+        sync: false
+      # Gizlilik politikası ve KVKK metnindeki veri sorumlusu bilgileri (depoya yazılmaz).
+      - key: NARJ_CONTROLLER_NAME
+        sync: false
+      - key: NARJ_CONTROLLER_ADDRESS
+        sync: false
+      - key: NARJ_CONTACT_EMAIL
+        sync: false
