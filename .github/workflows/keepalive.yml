@@ -5,7 +5,8 @@ name: Siteyi uyanık tut
 # Notlar:
 #  - Depo herkese açık olduğundan GitHub Actions dakikaları ücretsizdir.
 #  - Render ücretsiz planı çalışma alanı başına ayda 750 saat verir; tek servis sürekli açık kalınca ~744 saat eder.
-#  - GitHub zamanlanmış işleri yoğunlukta birkaç dakika gecikebilir; nadiren uyku yine olabilir.
+#  - GitHub zamanlanmış işleri pratikte saatlerce gecikebiliyor; asıl uyanık tutma src/instrumentation.ts
+#    içindeki sunucu içi 10 dakikalık istektir. Bu iş yedek olarak kalır (uyumuş servisi uyandırır).
 #    Kesin çözüm Render'ın ücretli "Starter" planıdır (render.yaml → plan: starter), onay gerektirir.
 #  - Zamanlanmış işler varsayılan dalda çalışır. Durdurmak için: Actions → bu iş → "Disable workflow".
 on:

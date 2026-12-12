@@ -128,9 +128,12 @@ for (const w of [390, 1440]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: w < 768 ? 844 : 900 } });
   const page = await ctx.newPage();
   await page.goto(BASE + '/');
-  await page.getByRole('link', { name: 'Platformu Keşfet' }).click();
-  await page.waitForFunction(() => { const el = document.getElementById('platform'); return el && Math.abs(el.getBoundingClientRect().top) < 200; }, null, { timeout: 5000 });
+  await page.locator('main').getByRole('link', { name: 'Şarj haritası' }).first().click();
+  await page.waitForURL('**/harita');
   await page.goto(BASE + '/');
+  await page.locator('main').getByRole('link', { name: /Rotanı planla/ }).first().click();
+  await page.waitForURL('**/rota');
+  await page.goto(BASE + '/klasik');
   await page.getByRole('link', { name: 'Rota Planla' }).first().click();
   await page.waitForURL('**/rota');
   await page.goto(BASE + '/hesaplayici');
@@ -160,7 +163,13 @@ for (const w of [390, 1440]) {
 {
   const ctx = await browser.newContext({ viewport: { width: 360, height: 740 } });
   const page = await ctx.newPage();
+  // Yeni ana sayfa menüsü
   await page.goto(BASE + '/');
+  await page.getByRole('button', { name: 'Menüyü aç' }).click();
+  await page.locator('#vitrin-menu').getByRole('link', { name: 'AI Rota Planlayıcı' }).click();
+  await page.waitForURL('**/rota');
+  // Diğer sayfaların drawer menüsü
+  await page.goto(BASE + '/hakkimizda');
   await page.getByRole('button', { name: 'Menüyü aç' }).click();
   await page.getByRole('dialog').waitFor();
   const ov = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -176,7 +185,7 @@ for (const w of [390, 1440]) {
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
-  await page.goto(BASE + '/');
+  await page.goto(BASE + '/hakkimizda');
   await page.getByRole('button', { name: 'Çözümler' }).click();
   await page.getByRole('link', { name: /Filo & Lojistik/ }).first().click();
   await page.waitForURL('**/filo');
