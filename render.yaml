@@ -19,9 +19,10 @@ services:
         value: --max-old-space-size=384
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
-      # Demo sürücü ve filo hesapları (parola docs/DEPLOY.md'de). Yönetici demo hesabı açılmaz.
+      # Demo sürücü/filo hesapları KAPALI: kurucu panelindeki kullanıcı sayıları yalnızca gerçek kayıtları göstersin.
+      # Geçici olarak açmak için "1" yapın (demo hesaplar kullanıcı listesinde görünür).
       - key: NARJ_SEED_DEMO
-        value: "1"
+        value: "0"
       # Open Charge Map ücretsiz API anahtarı — değeri Render panelinde girin (depoya yazılmaz).
       - key: OPENCHARGEMAP_API_KEY
         sync: false

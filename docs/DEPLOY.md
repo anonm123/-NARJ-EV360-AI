@@ -76,7 +76,7 @@ Gerekenler: GitHub hesabı. Vercel'in **Hobby** planı ücretsizdir ve kredi kar
    - **Environment Variables** bölümünü açıp bir satır ekleyin (isteğe bağlı ama önerilir):
      | Key | Value |
      |---|---|
-     | `NARJ_SEED_DEMO` | `1` |
+     | `NARJ_SEED_DEMO` | `0` (demo hesaplar kapalı; kurucu paneli yalnızca gerçek kayıtları sayar) |
 
      Bu, demo **sürücü** ve **filo** hesaplarını açar (parola `NarjDemo!2026`). Yönetici demo hesabı güvenlik nedeniyle yayında açılmaz.
 4. **Deploy** düğmesine basın. 1–2 dakika sonra `https://<proje-adı>.vercel.app` adresli siteniz hazır olur.
