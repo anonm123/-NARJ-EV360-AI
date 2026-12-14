@@ -107,7 +107,7 @@ export function RegisterForm() {
       <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-muted">
         <input type="checkbox" name="terms" checked={f.terms} onChange={(ev) => set('terms')(ev.target.checked)} className="mt-1 size-5 shrink-0 accent-[#00E5D4]" aria-invalid={!!e.terms} />
         <span>
-          <Link href="/yasal/kullanim-kosullari" className="text-neon hover:underline">Kullanım Koşulları</Link>’nı ve <Link href="/yasal/kvkk" className="text-neon hover:underline">KVKK Aydınlatma Metni</Link>’ni okudum, kabul ediyorum.
+          <Link href="/yasal/kullanim-kosullari" className="text-neon hover:underline">Kullanım Koşulları</Link>’nı ve <Link href="/yasal/kvkk" className="text-neon hover:underline">KVKK Aydınlatma Metni</Link>’ni okudum, kabul ediyorum. Verilerinizin nasıl işlendiği: <Link href="/privacy" className="text-neon hover:underline">Gizlilik Politikası</Link>.
         </span>
       </label>
       {e.terms && <p role="alert" className="-mt-3 text-sm text-danger">{e.terms}</p>}

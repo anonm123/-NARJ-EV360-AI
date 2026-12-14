@@ -29,6 +29,16 @@ const nextConfig: NextConfig = {
     typescript: { ignoreBuildErrors: true },
     experimental: { cpus: 1, webpackMemoryOptimizations: true },
   }),
+  // Gizlilik politikasının kalıcı adresi /privacy (TR) ve /privacy/en (EN). Eski/alternatif adresler buraya yönlenir.
+  async redirects() {
+    return [
+      { source: '/yasal/gizlilik', destination: '/privacy', permanent: true },
+      { source: '/gizlilik', destination: '/privacy', permanent: true },
+      { source: '/gizlilik-politikasi', destination: '/privacy', permanent: true },
+      { source: '/privacy-policy', destination: '/privacy/en', permanent: true },
+      { source: '/en/privacy', destination: '/privacy/en', permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

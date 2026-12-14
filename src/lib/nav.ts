@@ -50,7 +50,8 @@ export const NAV: NavGroup[] = [
 ];
 
 export const LEGAL = [
-  { href: '/yasal/gizlilik', label: 'Gizlilik Politikası' },
+  { href: '/privacy', label: 'Gizlilik Politikası' },
+  { href: '/privacy/en', label: 'Privacy Policy (English)' },
   { href: '/yasal/kvkk', label: 'KVKK Aydınlatma Metni' },
   { href: '/yasal/kullanim-kosullari', label: 'Kullanım Koşulları' },
   { href: '/veri-kaynaklari', label: 'Veri Kaynakları ve Lisanslar' },

@@ -12,7 +12,7 @@ const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const SHOTS = process.argv.includes('--shots');
 const OUT = 'docs/screenshots';
 const WIDTHS = [320, 360, 390, 430, 768, 1024, 1440];
-const PUBLIC = ['/', '/harita', '/rota', '/hesaplayici', '/garaj', '/operatorler', '/rfid', '/rezervasyon', '/filo', '/analitik', '/asistan', '/mobil', '/is-ortakligi', '/abonelik', '/yatirimci', '/hakkimizda', '/iletisim', '/yasal/gizlilik', '/yasal/kvkk', '/yasal/kullanim-kosullari', '/veri-kaynaklari', '/hesap-silme', '/giris', '/kayit'];
+const PUBLIC = ['/', '/harita', '/rota', '/hesaplayici', '/garaj', '/operatorler', '/rfid', '/rezervasyon', '/filo', '/analitik', '/asistan', '/mobil', '/is-ortakligi', '/abonelik', '/yatirimci', '/hakkimizda', '/iletisim', '/privacy', '/privacy/en', '/yasal/kvkk', '/yasal/kullanim-kosullari', '/veri-kaynaklari', '/hesap-silme', '/giris', '/kayit'];
 const ADMIN_PAGES = ['/panel/yonetim/kullanicilar', '/panel/yonetim/talepler', '/panel/yonetim/sistem'];
 const PANEL = ['/panel', '/panel/garaj', '/panel/rotalar', '/panel/rezervasyonlar', '/panel/profil', '/panel/filo', '/panel/yonetim'];
 
@@ -156,6 +156,29 @@ for (const w of [390, 1440]) {
   await page.getByRole('button', { name: 'Erken erişime katıl' }).click();
   await page.getByText('Talebiniz alındı').waitFor();
   pass('erken erişim formu: KVKK onayı zorunlu, gönderim çalışıyor');
+  await ctx.close();
+}
+
+// 2d) Gizlilik politikası: üyeliksiz erişim, TR/EN, eski adres yönlendirmesi, alt bilgiden erişim
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); // çerezsiz, oturumsuz
+  const page = await ctx.newPage();
+  const tr = await page.goto(BASE + '/privacy');
+  const trText = await page.locator('main').innerText();
+  const lang = await page.locator('article').first().getAttribute('lang');
+  if (tr?.status() === 200 && lang === 'tr' && /Gizlilik Politikası/.test(trText) && /Veri sorumlusu/.test(trText) && /Konum verisi/.test(trText) && /Hesap ve veri silme/.test(trText)) pass('gizlilik: /privacy üyeliksiz açılıyor (TR, tüm bölümler)');
+  else fail('gizlilik: /privacy', `HTTP ${tr?.status()} lang=${lang}`);
+  await page.getByRole('link', { name: 'English', exact: true }).click();
+  await page.waitForURL('**/privacy/en');
+  const enText = await page.locator('main').innerText();
+  if ((await page.locator('article').first().getAttribute('lang')) === 'en' && /Privacy Policy/.test(enText) && /Account and data deletion/.test(enText)) pass('gizlilik: İngilizce sürüm ve dil geçişi');
+  else fail('gizlilik: /privacy/en', 'içerik veya lang eksik');
+  const old = await page.goto(BASE + '/yasal/gizlilik');
+  if (new URL(page.url()).pathname === '/privacy' && old?.status() === 200) pass('gizlilik: eski /yasal/gizlilik adresi /privacy’ye yönleniyor');
+  else fail('gizlilik: yönlendirme', page.url());
+  await page.goto(BASE + '/');
+  if ((await page.locator('footer a[href="/privacy"]').count()) > 0) pass('gizlilik: alt bilgide bağlantı var');
+  else fail('gizlilik: alt bilgi bağlantısı', 'yok');
   await ctx.close();
 }
 

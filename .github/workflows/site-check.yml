@@ -1,0 +1,48 @@
+name: Canlı sayfa kontrolü
+
+# Yayındaki siteye (Render) dışarıdan HTTPS ile istek atar ve sayfaların herkese açık, üyeliksiz
+# açıldığını doğrular. Elle (Actions → "Canlı sayfa kontrolü" → Run workflow) çalıştırılır.
+on:
+  workflow_dispatch:
+    inputs:
+      paths:
+        description: 'Boşlukla ayrılmış yollar'
+        default: '/privacy /privacy/en /hesap-silme /yasal/kvkk'
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SITE_URL: https://narj-ev360-ai.onrender.com
+      PATHS: ${{ inputs.paths }}
+    steps:
+      - name: Sunucuyu uyandır
+        run: |
+          for i in $(seq 1 12); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 "$SITE_URL/api/health" || echo 000)
+            echo "health: HTTP $code"; [ "$code" = 200 ] && break; sleep 10
+          done
+      - name: Sayfaları denetle (çerezsiz, oturumsuz)
+        run: |
+          fail=0
+          {
+            echo "### Canlı sayfa kontrolü — $SITE_URL"
+            echo "| Yol | HTTP | Son adres | Başlık |"
+            echo "|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for p in $PATHS; do
+            out=$(curl -sS -L --max-time 60 -o page.html -w '%{http_code} %{url_effective} %{ssl_verify_result}' "$SITE_URL$p" || echo "000 - -")
+            code=${out%% *}; rest=${out#* }; final=${rest%% *}; ssl=${rest##* }
+            title=$(grep -o '<title>[^<]*' page.html | head -1 | sed 's/<title>//')
+            echo "$p → HTTP $code ($final) TLS=$ssl · $title"
+            echo "| \`$p\` | $code | $final | $title |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$code" != 200 ] || [ "$ssl" != 0 ]; then fail=1; fi
+            case "$p" in
+              /privacy) grep -q 'Gizlilik Politikası' page.html && grep -q 'Veri sorumlusu' page.html || { echo "  içerik eksik"; fail=1; } ;;
+              /privacy/en) grep -q 'Privacy Policy' page.html && grep -q 'Account and data deletion' page.html || { echo "  içerik eksik"; fail=1; } ;;
+            esac
+          done
+          exit $fail
