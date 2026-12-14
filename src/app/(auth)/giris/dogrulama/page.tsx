@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { safeNextPath } from '@/lib/safe-next';
 import { pendingMfaEmail } from '@/app/actions/auth';
 import { MfaLoginForm } from '@/components/panel/mfa-forms';
 
@@ -11,7 +12,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
   const { next } = await searchParams;
   const email = await pendingMfaEmail();
   if (!email) redirect('/giris?m=sure');
-  const safe = next && next.startsWith('/panel') && !next.startsWith('//') ? next : '/panel';
+  const safe = safeNextPath(next);
   return (
     <>
       <h1 className="text-[clamp(1.9rem,1.5rem+1.6vw,2.6rem)] font-semibold">İki adımlı doğrulama</h1>

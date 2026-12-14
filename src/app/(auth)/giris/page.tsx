@@ -2,13 +2,14 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { LoginForm } from '@/components/panel/auth-forms';
 import { getCurrentUser } from '@/lib/server/auth';
+import { safeNextPath } from '@/lib/safe-next';
 import { demoAccounts, seedEnabled } from '@/lib/server/seed';
 
 export const metadata: Metadata = { title: 'Giriş', robots: { index: false } };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string; demo?: string }> }) {
   const { next, demo } = await searchParams;
-  if (await getCurrentUser()) redirect('/panel');
+  if (await getCurrentUser()) redirect(safeNextPath(next));
   const demos = seedEnabled() ? demoAccounts().map((a) => ({ email: a.email, label: a.role === 'driver' ? 'Sürücü' : a.role === 'fleet' ? 'Filo yöneticisi' : 'Yönetici' })) : undefined;
   return (
     <>

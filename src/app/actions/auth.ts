@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { safeNextPath } from '@/lib/safe-next';
 import { clearMfaPending, createMfaPending, createSession, createUser, destroySession, findUserByEmail, rateLimit, readMfaPending, verifyPassword } from '@/lib/server/auth';
 import { newId, read, write } from '@/lib/server/db';
 import { verifyTotp } from '@/lib/server/totp';
@@ -18,10 +19,7 @@ export interface FormState {
 
 const DUMMY_HASH = `scrypt$${'A'.repeat(22)}==$${'A'.repeat(86)}==`;
 
-const safeNext =(v: FormDataEntryValue | null) => {
-  const s = typeof v === 'string' ? v : '';
-  return s.startsWith('/panel') && !s.startsWith('//') ? s : '/panel';
-};
+const safeNext = (v: FormDataEntryValue | null) => safeNextPath(v);
 
 export async function loginAction(_prev: FormState, fd: FormData): Promise<FormState> {
   await seedDemoData();

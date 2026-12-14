@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { read, write } from './db';
 import { sha256, toPublic, touchSession, type PublicUser } from './auth';
+import { isFounder } from './founder';
 
 /**
  * Mobil uygulama oturumları — Bearer belirteci.
@@ -59,8 +60,19 @@ export async function revokeBearer(req: Request) {
   });
 }
 
-/** Uygulamaya dönen kullanıcı bilgisi — en az veri. */
-export const mobileUser = (u: PublicUser) => ({ name: u.name, email: u.email, role: u.role, company: u.company ?? null, createdAt: u.createdAt });
+/**
+ * Uygulamaya dönen kullanıcı bilgisi — en az veri. `founder` alanı YALNIZCA kurucu hesabın kendi
+ * oturumuna eklenir; diğer kullanıcıların yanıtında bu alan hiç yoktur. Bu yalnızca uygulamada
+ * kısayol göstermek içindir — asıl yetki kontrolü her istekte sunucuda (`requireFounder`) yapılır.
+ */
+export const mobileUser = (u: PublicUser) => ({
+  name: u.name,
+  email: u.email,
+  role: u.role,
+  company: u.company ?? null,
+  createdAt: u.createdAt,
+  ...(isFounder(u) ? { founder: true as const } : {}),
+});
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 export const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: NO_STORE });

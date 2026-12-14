@@ -153,6 +153,36 @@ check('duyuru gönderildi', fp.url().includes('m=sent'), fp.url());
 const login = await (await fetch(BASE + '/api/mobile/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: userEmail, password: 'Kullanici2026x' }) })).json();
 const inbox = await (await fetch(BASE + '/api/mobile/v1/inbox', { headers: { authorization: `Bearer ${login.token}` } })).json();
 check('duyuru ve yanıt mobil gelen kutusunda', inbox.announcements?.some((a) => a.title === 'Yeni filtre') && inbox.tickets?.some((t) => t.messages.some((m) => m.from === 'founder')), JSON.stringify(inbox).slice(0, 200));
+check('normal kullanıcının mobil oturumunda kurucu bayrağı yok', login.user && !('founder' in login.user), JSON.stringify(login.user));
+const meU = await (await fetch(BASE + '/api/mobile/v1/auth/me', { headers: { authorization: `Bearer ${login.token}` } })).json();
+check('normal kullanıcı /me yanıtında kurucu bayrağı yok', meU.user && !('founder' in meU.user), JSON.stringify(meU.user));
+const fNoCode = await fetch(BASE + '/api/mobile/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: fEmail, password: 'Kurucu2026xx' }) });
+check('kurucu mobil girişi 2FA kodu ister', fNoCode.status === 401 && (await fNoCode.json()).mfaRequired === true, fNoCode.status);
+const fLogin = await (await fetch(BASE + '/api/mobile/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: fEmail, password: 'Kurucu2026xx', code: await nextCode(secret) }) })).json();
+check('kurucu mobil oturumunda kurucu bayrağı var', fLogin.user?.founder === true, JSON.stringify(fLogin.user));
+const meF = await (await fetch(BASE + '/api/mobile/v1/auth/me', { headers: { authorization: `Bearer ${fLogin.token}` } })).json();
+check('kurucu /me yanıtında kurucu bayrağı var', meF.user?.founder === true, JSON.stringify(meF.user));
+const loc = async (ctx, path) => { const r = await ctx.request.get(BASE + path, { maxRedirects: 0 }); return `${r.status()} ${r.headers()['location'] ?? ''}`; };
+const g1 = await loc(fCtx, '/giris?next=%2Fkurucu%2Fgelen-kutusu');
+check('giriş yapmış kurucu /giris?next=/kurucu/... → doğrudan panele', /^30\d .*\/kurucu\/gelen-kutusu$/.test(g1), g1);
+const g2 = await loc(fCtx, '/giris?next=%2F%2Fevil.example');
+check('dış adrese yönlendirme yok', /^30\d .*\/panel$/.test(g2), g2);
+const anonG = await anonCtx.request.get(BASE + '/giris?next=%2Fkurucu');
+check('giriş yapmamış ziyaretçiye giriş formu açılır', anonG.status() === 200 && (await anonG.text()).includes('/kurucu'), anonG.status());
+// Uygulamadaki kısayolun açtığı akış: /giris?next=/kurucu → parola → 6 haneli kod → panel
+{
+  const sc = await browser.newContext();
+  const sp = await sc.newPage();
+  await sp.goto(BASE + '/giris?next=%2Fkurucu%2Fgelen-kutusu');
+  await sp.fill('#lg-email', fEmail); await sp.fill('#lg-pw', 'Kurucu2026xx');
+  await sp.click('form:has(#lg-pw) button[type=submit]');
+  await sp.waitForURL('**/giris/dogrulama**', { timeout: 15000 }).catch(() => {});
+  await sp.fill('#mfa-code', await nextCode(secret));
+  await sp.click('form:has(#mfa-code) button[type=submit]');
+  await sp.waitForURL('**/kurucu/gelen-kutusu**', { timeout: 15000 }).catch(() => {});
+  check('kısayol akışı: giriş + 2FA sonrası doğrudan kurucu gelen kutusu', new URL(sp.url()).pathname === '/kurucu/gelen-kutusu', sp.url());
+  await sc.close();
+}
 const noAuth = await fetch(BASE + '/api/mobile/v1/inbox');
 check('gelen kutusu belirteçsiz 401', noAuth.status === 401, noAuth.status);
 
