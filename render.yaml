@@ -8,7 +8,9 @@ services:
     plan: free
     region: frankfurt # Türkiye'ye en yakın bölge
     branch: main
-    buildCommand: npm ci && npm run build
+    # Derleme, çalışma makinesinden ayrı Render derleme hattında (8 GB) yapılır; çalışma anı için
+    # konan 384 MB yığın sınırı derlemeye uygulanmasın diye yalnızca derleme adımında yükseltilir.
+    buildCommand: npm ci && NODE_OPTIONS=--max-old-space-size=3072 npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
