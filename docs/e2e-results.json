@@ -1,16 +1,16 @@
 {
   "base": "http://localhost:3100",
-  "at": "2026-12-07T11:58:30.651Z",
+  "at": "2026-12-14T18:20:10.146Z",
   "results": [
     {
       "ok": true,
       "name": "herkese açık sayfa denetimi",
-      "detail": "24 sayfa × 7 genişlik"
+      "detail": "25 sayfa × 7 genişlik"
     },
     {
       "ok": true,
       "name": "iç bağlantılar",
-      "detail": "26 benzersiz bağlantı"
+      "detail": "27 benzersiz bağlantı"
     },
     {
       "ok": true,
@@ -25,6 +25,26 @@
     {
       "ok": true,
       "name": "erken erişim formu: KVKK onayı zorunlu, gönderim çalışıyor",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "gizlilik: /privacy üyeliksiz açılıyor (TR, tüm bölümler)",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "gizlilik: İngilizce sürüm ve dil geçişi",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "gizlilik: eski /yasal/gizlilik adresi /privacy’ye yönleniyor",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "gizlilik: alt bilgide bağlantı var",
       "detail": ""
     },
     {
@@ -133,9 +153,9 @@
       "detail": ""
     },
     {
-      "ok": false,
-      "name": "yönetim: CSV yetkisi",
-      "detail": "HTTP 404"
+      "ok": true,
+      "name": "yönetim: CSV dışa aktarma yetkisiz kişiye kapalı (404)",
+      "detail": ""
     },
     {
       "ok": true,

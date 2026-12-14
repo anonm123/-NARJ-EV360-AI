@@ -36,6 +36,11 @@ export async function deleteUserAccount(userId: string): Promise<'deleted' | 'la
     db.leads = db.leads.filter((l) => l.email !== email);
     purgeUserData(db, u.id, email);
     for (const r of db.reservations) if (r.userId === u.id) r.userId = null;
+    // Yönetici işlem kayıtlarında silinen kişinin e-postası tutulmaz (gizlilik politikası §13)
+    for (const a of db.audit) {
+      if (a.target === email) a.target = 'silinmiş kullanıcı';
+      if (a.actorEmail === email) a.actorEmail = 'silinmiş kullanıcı';
+    }
     db.audit.push({ id: newId('aud'), at: new Date().toISOString(), actorId: 'silinen-kullanici', actorEmail: '—', action: 'self_deleted', target: 'Kullanıcı kendi hesabını sildi' });
     return 'deleted' as const;
   });

@@ -21,6 +21,7 @@ export default async function Page() {
             <div><dt className="text-subtle">Son giriş</dt><dd className="font-semibold">{user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('tr-TR') : '—'}</dd></div>
           </dl>
           <p className="mt-4 text-xs text-subtle">Diğer KVKK m.11 talepleriniz (bilgi, düzeltme, itiraz) için iletişim formunu kullanabilirsiniz.</p>
+          <Link href="/privacy" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-neon hover:underline">Gizlilik Politikası (hangi veriler, neden, ne kadar süre)</Link>
         </Card>
         <Card variant="outline" className="p-6 lg:col-span-2">
           <h2 className="font-display text-lg font-semibold">İki adımlı doğrulama</h2>

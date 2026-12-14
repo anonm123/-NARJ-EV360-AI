@@ -51,6 +51,18 @@ OCM'yi de denetlemek için: Settings → Secrets and variables → Actions → `
 
 Kaynakların lisansları ve kullanım koşulları sitede **/veri-kaynaklari** sayfasındadır.
 
+### Gizlilik politikası (Google Play)
+Herkese açık, üyelik gerektirmeyen adresler: **https://narj-ev360-ai.onrender.com/privacy** (Türkçe) ve **/privacy/en** (İngilizce). Play Console → *App content → Privacy policy* alanına `/privacy` adresini girin; hesap silme bağlantısı için `/hesap-silme`.
+
+Veri sorumlusu bilgileri koda yazılmaz; Render → Environment'tan okunur (değiştirince servis yeniden başlar):
+| Değişken | Örnek | Not |
+|---|---|---|
+| `NARJ_CONTROLLER_NAME` | Ad Soyad veya şirket unvanı | Boşsa "Barış İlbaşımız (NARJ kurucusu)" gösterilir |
+| `NARJ_CONTACT_EMAIL` | iletisim@alanadiniz.com | Google Play için önerilir; boşsa yalnızca iletişim formu gösterilir |
+| `NARJ_CONTROLLER_ADDRESS` | Tebligat adresi | İsteğe bağlı |
+
+Metin `src/lib/legal/privacy.ts` dosyasındadır; kodun veri işleme davranışı değişirse metni ve tarihini güncelleyin.
+
 ### Yönetim paneli (site sahibi)
 Kayıt olan kullanıcıları görmek ve yönetmek için **/panel/yonetim** kullanılır: genel bakış, kullanıcı arama/filtre, rol değiştirme, askıya alma, oturum kapatma, kalıcı silme (KVKK), erken erişim talepleri, CSV dışa aktarma ve yönetici işlem kaydı.
 
