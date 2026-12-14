@@ -1,16 +1,16 @@
 {
   "base": "http://localhost:3000",
-  "at": "2026-11-23T16:06:07.891Z",
+  "at": "2026-12-14T17:25:18.938Z",
   "results": [
     {
       "ok": true,
       "name": "herkese açık sayfa denetimi",
-      "detail": "23 sayfa × 7 genişlik"
+      "detail": "25 sayfa × 7 genişlik"
     },
     {
       "ok": true,
       "name": "iç bağlantılar",
-      "detail": "24 benzersiz bağlantı"
+      "detail": "27 benzersiz bağlantı"
     },
     {
       "ok": true,
@@ -25,6 +25,26 @@
     {
       "ok": true,
       "name": "erken erişim formu: KVKK onayı zorunlu, gönderim çalışıyor",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "gizlilik: /privacy üyeliksiz açılıyor (TR, tüm bölümler)",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "gizlilik: İngilizce sürüm ve dil geçişi",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "gizlilik: eski /yasal/gizlilik adresi /privacy’ye yönleniyor",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "gizlilik: alt bilgide bağlantı var",
       "detail": ""
     },
     {
@@ -85,6 +105,26 @@
     {
       "ok": true,
       "name": "kullanıcı alanları ayrık (başka kullanıcının aracı görünmüyor)",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "hesap silme: yanlış parola reddediliyor",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "hesap silme: hesap silindi ve bilgilendirme sayfasına yönlendirildi",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "hesap silme: oturum sonlandırıldı",
+      "detail": ""
+    },
+    {
+      "ok": true,
+      "name": "hesap silme: silinen hesapla giriş yapılamıyor",
       "detail": ""
     },
     {
@@ -160,7 +200,7 @@
     {
       "ok": true,
       "name": "harita: /api/stations yanıtı (Konya)",
-      "detail": "0 istasyon · epdk:hata (epdk bağlantı hatası: Failed to establish tunnel to apigateway.epdk.gov.tr:443 via http://127.0.0.1:38191: HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host) · saatlik sorgu sınırı nedeniyle 60 dk sonra yeniden denenecek), ocm:hata (OPENCHARGEMAP_API_KEY tanımlı değil), osm:hata (Overpass API yanıt vermedi)"
+      "detail": "0 istasyon · epdk:hata (devre dışı), ocm:hata (OPENCHARGEMAP_API_KEY tanımlı değil), osm:hata (devre dışı)"
     },
     {
       "ok": true,

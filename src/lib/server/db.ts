@@ -2,6 +2,7 @@ import 'server-only';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { applyRetention } from '../retention';
 
 /**
  * Basit veri deposu (geliştirme / demo ortamı için), iki arka uçla:
@@ -210,6 +211,7 @@ export function write<T>(fn: (db: DB) => T | Promise<T>): Promise<T> {
   const run = store.queue.then(async () => {
     const db = await load();
     const result = await fn(db);
+    applyRetention(db); // saklama süreleri (gizlilik politikası §11)
     await persist(db);
     return result;
   });

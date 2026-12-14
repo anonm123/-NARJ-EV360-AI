@@ -29,3 +29,10 @@ services:
       # Değeri Render panelinde girin; depoya yazmayın. Ayrıntı: docs/DEPLOY.md → Yönetim paneli.
       - key: NARJ_ADMIN_SETUP_CODE
         sync: false
+      # Gizlilik politikasındaki (/privacy) veri sorumlusu bilgileri — değerleri Render panelinde girin, depoya yazmayın.
+      - key: NARJ_CONTROLLER_NAME
+        sync: false
+      - key: NARJ_CONTROLLER_ADDRESS
+        sync: false
+      - key: NARJ_CONTACT_EMAIL
+        sync: false

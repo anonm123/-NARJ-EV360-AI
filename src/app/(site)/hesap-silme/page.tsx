@@ -45,6 +45,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
         <p>
           <Link href="/iletisim" className="inline-flex min-h-11 items-center text-neon underline-offset-2 hover:underline">İletişim formu</Link> üzerinden hesabınıza kayıtlı e-posta adresiyle silme talebi gönderin. Kimliğinizi doğruladıktan sonra talebiniz KVKK m.13 uyarınca en geç 30 gün içinde sonuçlandırılır.
         </p>
+        <p>
+          Hangi verilerin işlendiği ve saklama süreleri:{' '}
+          <Link href="/privacy" className="inline-flex min-h-11 items-center text-neon underline-offset-2 hover:underline">Gizlilik Politikası</Link> ·{' '}
+          <Link href="/privacy/en" hrefLang="en" className="inline-flex min-h-11 items-center text-neon underline-offset-2 hover:underline">Privacy Policy (English)</Link>
+        </p>
         <p className="text-xs text-subtle">Taslak metin — yayın öncesi hukuk danışmanı tarafından gözden geçirilmelidir.</p>
       </div>
     </article>
