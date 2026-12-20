@@ -11,11 +11,13 @@ type SP = { q?: string; status?: string; category?: string; priority?: string; u
 
 export default async function Inbox({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const { rows, total, unread } = await loadDb((db) => {
+  const { rows, total, unread, leads7, leadsTotal } = await loadDb((db) => {
     const list = sortInbox(filterTickets(db.tickets, sp));
     const seq = new Map(db.users.map((u) => [u.id, { seq: u.seq, name: u.name }]));
     return {
       total: db.tickets.length,
+      leadsTotal: db.leads.length,
+      leads7: db.leads.filter((l) => Date.now() - new Date(l.createdAt).getTime() < 7 * 864e5).length,
       unread: db.tickets.filter((t) => !t.readAt).length,
       rows: list.slice(0, 200).map((t) => ({ id: t.id, no: t.no, category: t.category, subject: t.subject, priority: t.priority, status: t.status, readAt: t.readAt, repliedAt: t.repliedAt, updatedAt: t.updatedAt, source: t.source, count: t.messages.length, sender: t.userId ? `${seq.get(t.userId)?.name ?? 'Silinmiş kullanıcı'} · #${seq.get(t.userId)?.seq ?? '—'}` : `${t.name ?? 'Ziyaretçi'} (giriş yapmamış)`, preview: t.messages[t.messages.length - 1]?.body.slice(0, 140) ?? '' })),
     };
@@ -24,6 +26,12 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<SP
     <div className="grid gap-5">
       <PageHead title="Gelen kutusu" subtitle={`${fmtN(total)} talep · ${fmtN(unread)} okunmamış. Kullanıcıların uygulama ve web sitesinden gönderdiği tüm mesajlar.`} actions={<a className={btnOutline} href="/api/kurucu/export?type=tickets"><Download className="size-4" aria-hidden /> CSV</a>} />
       <Flash m={sp.m} />
+      {leadsTotal > 0 && (
+        <Link href="/kurucu/crm?tab=erken" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neon/30 bg-neon/5 px-4 py-3 text-sm hover:border-neon/60" data-testid="leads-banner">
+          <span><strong>Erken erişim formu:</strong> {fmtN(leadsTotal)} başvuru{leads7 > 0 ? ` · son 7 günde ${fmtN(leads7)} yeni` : ''}. {"Ana sayfadaki ve İletişim sayfasındaki “Erken erişim” formu buraya değil CRM’e kaydedilir."}</span>
+          <span className="font-semibold text-neon">CRM → Erken erişim →</span>
+        </Link>
+      )}
       <Panel>
         <form className="grid gap-3 md:grid-cols-6" role="search">
           <input name="q" defaultValue={sp.q} placeholder="Konu, metin, talep no…" aria-label="Ara" className={cn(inputCls, 'md:col-span-2')} />

@@ -9,7 +9,7 @@ import { STORAGE_BACKEND } from '@/lib/server/db';
 import { cn } from '@/lib/utils';
 
 export const metadata = { title: 'Güvenlik' };
-const EV: Record<string, string> = { login_ok: 'Başarılı giriş', login_failed: 'Hatalı giriş', mfa_failed: 'Hatalı 2FA kodu', mfa_ok: '2FA doğrulandı', locked: 'Kilitlendi', suspicious: 'Şüpheli', founder_denied: 'Kurucu alanına yetkisiz erişim', sudo_ok: 'Yeniden doğrulama', sudo_failed: 'Hatalı yeniden doğrulama', session_revoked: 'Oturum kapatıldı' };
+const EV: Record<string, string> = { login_ok: 'Başarılı giriş', login_failed: 'Hatalı giriş', mfa_failed: 'Hatalı 2FA kodu', mfa_ok: '2FA doğrulandı', locked: 'Kilitlendi', suspicious: 'Şüpheli', founder_denied: 'Kurucu alanına yetkisiz erişim', sudo_ok: 'Yeniden doğrulama', sudo_failed: 'Hatalı yeniden doğrulama', session_revoked: 'Oturum kapatıldı', password_reset: 'Parola sıfırlandı' };
 const BAD = new Set(['login_failed', 'mfa_failed', 'locked', 'suspicious', 'founder_denied', 'sudo_failed']);
 
 export default async function Security({ searchParams }: { searchParams: Promise<{ m?: string; t?: string }> }) {

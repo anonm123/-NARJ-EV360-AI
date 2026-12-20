@@ -35,6 +35,7 @@ export function LoginForm({ next, demo, demoPrefill }: { next?: string; demo?: {
         <Field label="Parola" htmlFor="lg-pw" error={e.password}>
           <PasswordInput id="lg-pw" name="password" autoComplete="current-password" invalid={!!e.password} describedBy={e.password ? 'lg-pw-error' : undefined} value={password} onChange={setPassword} />
         </Field>
+        <p className="-mt-2 text-right text-sm"><Link href="/sifremi-unuttum" className="font-semibold text-neon hover:underline">Şifremi unuttum</Link></p>
         {state.message && <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">{state.message}</p>}
         <Button type="submit" size="lg" className="w-full" disabled={pending}>
           <LogIn aria-hidden /> {pending ? 'Giriş yapılıyor…' : 'Giriş yap'}

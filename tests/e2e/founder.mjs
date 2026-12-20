@@ -195,6 +195,67 @@ check('kullanıcı listesinde parola özeti / 2FA anahtarı yok', !html.includes
 const csv = await fCtx.request.get(BASE + '/api/kurucu/export?type=users');
 check('kurucu CSV dışa aktarır', csv.status() === 200 && (await csv.text()).includes('E-posta'));
 
+// Şifremi unuttum → kurucu gelen kutusu → tek kullanımlık bağlantı → yeni parola
+{
+  const rc = await browser.newContext();
+  const rp = await rc.newPage();
+  await rp.goto(BASE + '/giris');
+  await rp.click('a[href="/sifremi-unuttum"]');
+  await rp.waitForURL('**/sifremi-unuttum', { timeout: 10000 }).catch(() => {});
+  check('girişte “Şifremi unuttum” bağlantısı çalışır', rp.url().endsWith('/sifremi-unuttum'), rp.url());
+  await rp.fill('#fp-email', userEmail);
+  await rp.fill('#fp-note', 'Telefonu değiştirdim');
+  await rp.click('button[type=submit]');
+  await rp.waitForSelector('[data-testid=forgot-done]', { timeout: 10000 }).catch(() => {});
+  const doneKnown = await rp.locator('[data-testid=forgot-done]').textContent().catch(() => '');
+  // Kayıtsız adres: aynı yanıt (hesap varlığı sızmaz)
+  await rp.goto(BASE + '/sifremi-unuttum');
+  await rp.fill('#fp-email', `yok-${stamp}@example.com`);
+  await rp.click('button[type=submit]');
+  await rp.waitForSelector('[data-testid=forgot-done]', { timeout: 10000 }).catch(() => {});
+  const doneUnknown = await rp.locator('[data-testid=forgot-done]').textContent().catch(() => '');
+  check('kayıtlı/kayıtsız adreste aynı yanıt', !!doneKnown && doneKnown === doneUnknown);
+  await fp.goto(BASE + '/kurucu/gelen-kutusu?q=' + encodeURIComponent('Parola sıfırlama'));
+  const inboxHtml = await fp.content();
+  check('sıfırlama talebi kurucunun gelen kutusuna düştü', inboxHtml.includes('Parola sıfırlama talebi') && inboxHtml.includes('Test Kullanıcı'));
+  await fp.locator('a', { hasText: 'Parola sıfırlama talebi' }).filter({ hasText: 'Test Kullanıcı' }).first().click();
+  await fp.waitForURL('**/kurucu/gelen-kutusu/tkt**', { timeout: 10000 }).catch(() => {});
+  check('talepte kullanıcının notu görünür', (await fp.content()).includes('Telefonu değiştirdim'));
+  await fp.click('button:has-text("Parola sıfırlama bağlantısı oluştur")');
+  await fp.waitForSelector('[data-testid=reset-url]', { timeout: 10000 }).catch(() => {});
+  const link = await fp.inputValue('[data-testid=reset-url]').catch(() => '');
+  check('kurucu tek kullanımlık bağlantı oluşturdu', /\/parola-sifirla\?t=[A-Za-z0-9_-]{43}$/.test(link), link);
+  const path = link.replace(/^https?:\/\/[^/]+/, '');
+  await rp.goto(BASE + '/parola-sifirla?t=' + 'x'.repeat(43));
+  check('sahte bağlantı reddedilir', (await rp.locator('[data-testid=reset-invalid]').count()) === 1);
+  await rp.goto(BASE + path);
+  await rp.fill('#rp-pw', 'kisa');
+  await rp.fill('#rp-confirm', 'kisa');
+  await rp.click('button[type=submit]');
+  await rp.waitForTimeout(1000);
+  check('zayıf yeni parola reddedilir', rp.url().includes('/parola-sifirla'));
+  await rp.fill('#rp-pw', 'YeniParola2027x');
+  await rp.fill('#rp-confirm', 'YeniParola2027x');
+  await rp.click('button[type=submit]');
+  await rp.waitForURL('**/giris?m=parola', { timeout: 10000 }).catch(() => {});
+  check('parola değişti, girişe yönlendirildi', (await rp.locator('[data-testid=reset-ok]').count()) === 1, rp.url());
+  await rp.goto(BASE + path);
+  check('bağlantı ikinci kez kullanılamaz', (await rp.locator('[data-testid=reset-invalid]').count()) === 1);
+  const meOld = await fetch(BASE + '/api/mobile/v1/auth/me', { headers: { authorization: `Bearer ${login.token}` } });
+  check('sıfırlamada eski mobil oturum kapandı', meOld.status === 401, meOld.status);
+  check('sıfırlamada eski web oturumu kapandı', (await status(userCtx, '/panel')) !== 200);
+  const oldPw = await fetch(BASE + '/api/mobile/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: userEmail, password: 'Kullanici2026x' }) });
+  check('eski parola artık geçmez', oldPw.status === 401, oldPw.status);
+  const newPw = await fetch(BASE + '/api/mobile/v1/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: userEmail, password: 'YeniParola2027x' }) });
+  check('yeni parolayla giriş', newPw.status === 200, newPw.status);
+  await fp.goto(BASE + '/kurucu/guvenlik');
+  check('sıfırlama güvenlik kaydında', (await fp.content()).includes('Parola sıfırlandı'));
+  // Normal kullanıcı bağlantı üretemez (kurucu eylemi 404)
+  const fakeUid = await userCtx.request.get(BASE + '/kurucu/kullanicilar').then((r) => r.status());
+  check('normal kullanıcı kurucu kullanıcı sayfasına erişemez', fakeUid === 404, fakeUid);
+  await rc.close();
+}
+
 // Mobil görünüm
 if (SHOTS) {
   const mCtx = await browser.newContext({ ...devices['Pixel 7'], storageState: await fCtx.storageState() });

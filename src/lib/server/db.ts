@@ -38,6 +38,9 @@ export interface User {
   /** Ticari ileti (kampanya duyurusu) izni — 6563 sayılı Kanun / İYS. Varsayılan: yok. */
   marketingConsentAt?: string;
   lastSeenAt?: string;
+  /** Parola sıfırlama: kurucunun oluşturduğu tek kullanımlık bağlantının SHA-256 özeti ve bitiş zamanı. */
+  resetHash?: string;
+  resetExpiresAt?: string;
 }
 
 export interface Session {
@@ -149,6 +152,8 @@ export interface Ticket {
   userUnread?: boolean; // kullanıcının okumadığı kurucu yanıtı var
   source: 'web' | 'mobil';
   crmId?: string;
+  /** “Şifremi unuttum” talebi: parolası sıfırlanacak hesabın kimliği (yalnızca kurucu görür). */
+  resetFor?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -198,7 +203,7 @@ export interface FounderAlert { id: string; kind: AlertKind; title: string; deta
 export interface SecurityEvent {
   id: string;
   at: string;
-  type: 'login_ok' | 'login_failed' | 'mfa_failed' | 'mfa_ok' | 'locked' | 'suspicious' | 'founder_denied' | 'sudo_ok' | 'sudo_failed' | 'session_revoked';
+  type: 'login_ok' | 'login_failed' | 'mfa_failed' | 'mfa_ok' | 'locked' | 'suspicious' | 'founder_denied' | 'sudo_ok' | 'sudo_failed' | 'session_revoked' | 'password_reset';
   /** Maskeli e-posta (ör. a•••@x.com) — tam e-posta saklanmaz. */
   who?: string;
   userId?: string;

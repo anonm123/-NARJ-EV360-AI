@@ -94,8 +94,8 @@ export async function destroySession() {
   jar.delete(SESSION_COOKIE);
 }
 
-export type PublicUser = Omit<User, 'passwordHash' | 'mfaSecret' | 'mfaPendingSecret' | 'mfaLastStep'>;
-export const toPublic = ({ passwordHash: _ph, mfaSecret: _ms, mfaPendingSecret: _mp, mfaLastStep: _ml, ...u }: User): PublicUser => u;
+export type PublicUser = Omit<User, 'passwordHash' | 'mfaSecret' | 'mfaPendingSecret' | 'mfaLastStep' | 'resetHash' | 'resetExpiresAt'>;
+export const toPublic = ({ passwordHash: _ph, mfaSecret: _ms, mfaPendingSecret: _mp, mfaLastStep: _ml, resetHash: _rh, resetExpiresAt: _re, ...u }: User): PublicUser => u;
 
 export async function getCurrentUser(): Promise<PublicUser | null> {
   await seedDemoData();

@@ -7,6 +7,7 @@ import { STATUS_TONE } from '@/components/founder/tones';
 import { CATEGORY_LABEL, STATUS_LABEL } from '@/lib/founder/tickets-core';
 import { loadDb } from '@/lib/server/founder-data';
 import { isFounder } from '@/lib/server/founder';
+import { ResetLinkButton } from '@/components/founder/reset-link';
 
 export const metadata = { title: 'Kullanıcı' };
 const ROLE: Record<string, string> = { driver: 'Sürücü', fleet: 'Filo', operator: 'Operatör', admin: 'Yönetici' };
@@ -81,7 +82,14 @@ export default async function UserDetail({ params, searchParams }: { params: Pro
         <Panel title="Yönetim işlemleri">
           {u.founder ? <Note>Kurucu hesabı bu ekrandan değiştirilemez.</Note> : (
             <div className="grid gap-5">
-              <form action={userStatusAction} className="grid gap-2">
+              {!u.disabledAt && (
+                <div className="grid gap-2">
+                  <p className="text-sm font-semibold">Parola sıfırlama</p>
+                  <p className="text-xs text-muted">Kullanıcı parolasını unuttuysa tek kullanımlık bağlantı oluşturun ve {u.email} adresine gönderin. Yeni parola belirlenince tüm oturumları kapanır; iki adımlı doğrulama açıksa açık kalır.</p>
+                  <ResetLinkButton userId={u.id} back={`/kurucu/kullanicilar/${u.id}`} />
+                </div>
+              )}
+              <form action={userStatusAction} className="grid gap-2 border-t border-line pt-4">
                 <input type="hidden" name="id" value={u.id} />
                 <input type="hidden" name="op" value={u.disabledAt ? 'activate' : 'suspend'} />
                 {!u.disabledAt && <Field label="Askıya alma gerekçesi (denetim kaydına)"><input name="reason" maxLength={200} className={inputCls} /></Field>}

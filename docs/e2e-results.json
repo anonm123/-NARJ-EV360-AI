@@ -1,6 +1,6 @@
 {
   "base": "http://localhost:3100",
-  "at": "2026-12-14T18:20:10.146Z",
+  "at": "2026-12-20T18:22:14.833Z",
   "results": [
     {
       "ok": true,
@@ -10,7 +10,7 @@
     {
       "ok": true,
       "name": "iç bağlantılar",
-      "detail": "27 benzersiz bağlantı"
+      "detail": "28 benzersiz bağlantı"
     },
     {
       "ok": true,
@@ -190,7 +190,7 @@
     {
       "ok": true,
       "name": "rota: OSRM gerçek karayolu mesafesi (İstanbul→Ankara)",
-      "detail": "443 km"
+      "detail": "444 km"
     },
     {
       "ok": true,
@@ -205,7 +205,7 @@
     {
       "ok": true,
       "name": "harita: /api/stations yanıtı (Konya)",
-      "detail": "0 istasyon · epdk:hata (epdk bağlantı hatası (ENOTFOUND) · saatlik sorgu sınırı nedeniyle 60 dk sonra yeniden denenecek), ocm:hata (OPENCHARGEMAP_API_KEY tanımlı değil), osm:hata (osm HTTP 503)"
+      "detail": "0 istasyon · epdk:hata (epdk bağlantı hatası (ENOTFOUND) · saatlik sorgu sınırı nedeniyle 60 dk sonra yeniden denenecek), ocm:hata (OPENCHARGEMAP_API_KEY tanımlı değil), osm:hata (osm HTTP 502)"
     },
     {
       "ok": true,

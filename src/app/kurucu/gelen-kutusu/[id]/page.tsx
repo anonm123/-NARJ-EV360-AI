@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft, Mail } from 'lucide-react';
 import { founderReplyAction, ticketDeleteAction, ticketUpdateAction } from '@/app/actions/founder';
 import { ReplyForm } from '@/components/support/reply-form';
+import { ResetLinkButton } from '@/components/founder/reset-link';
 import { Badge, btnDanger, btnOutline, Field, Flash, fmtDT, inputCls, Note, PageHead, Panel } from '@/components/founder/ui';
 import { PRIO_TONE, STATUS_TONE } from '@/components/founder/tones';
 import { CATEGORY_LABEL, PRIORITY_LABEL, STATUS_LABEL } from '@/lib/founder/tickets-core';
@@ -26,10 +27,12 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
     if (!t) return null;
     const u = t.userId ? db.users.find((x) => x.id === t.userId) : undefined;
     const history = t.userId ? db.tickets.filter((x) => x.userId === t.userId && x.id !== t.id).map((x) => ({ id: x.id, no: x.no, subject: x.subject, status: x.status, createdAt: x.createdAt })) : [];
-    return { t, u: u ? { id: u.id, seq: u.seq, name: u.name, role: u.role, createdAt: u.createdAt, disabledAt: u.disabledAt } : null, history };
+    const ru = t.resetFor ? db.users.find((x) => x.id === t.resetFor) : undefined;
+    const resetUser = ru ? { id: ru.id, seq: ru.seq, name: ru.name, founder: !!ru.founderAt } : null;
+    return { resetUser, t, u: u ? { id: u.id, seq: u.seq, name: u.name, role: u.role, createdAt: u.createdAt, disabledAt: u.disabledAt } : null, history };
   });
   if (!data) notFound();
-  const { t, u, history } = data;
+  const { t, u, history, resetUser } = data;
   return (
     <div className="grid gap-5">
       <Link href="/kurucu/gelen-kutusu" className="inline-flex items-center gap-1 text-sm text-muted hover:text-fg"><ArrowLeft className="size-4" aria-hidden /> Gelen kutusu</Link>
@@ -61,6 +64,12 @@ export default async function TicketPage({ params, searchParams }: { params: Pro
           </Panel>
         </div>
         <div className="grid content-start gap-5">
+          {resetUser && (
+            <Panel title="Parola sıfırlama">
+              <p className="mb-3 text-sm text-muted">Hesap: <Link className="text-neon hover:underline" href={`/kurucu/kullanicilar/${resetUser.id}`}>{resetUser.name} · #{resetUser.seq ?? '—'}</Link>. E-posta doğrulanmadı: bağlantıyı yalnızca hesaptaki adrese ({t.email}) gönderin.</p>
+              {resetUser.founder ? <Note tone="warn">Kurucu hesabı bağlantıyla sıfırlanamaz.</Note> : <ResetLinkButton userId={resetUser.id} back={`/kurucu/gelen-kutusu/${t.id}`} />}
+            </Panel>
+          )}
           <Panel title="Durum">
             <div className="mb-3 flex flex-wrap gap-2"><Badge tone={STATUS_TONE[t.status]}>{STATUS_LABEL[t.status]}</Badge><Badge tone={PRIO_TONE[t.priority]}>{PRIORITY_LABEL[t.priority]}</Badge>{t.repliedAt && <Badge tone="ok">Yanıtlandı</Badge>}</div>
             <form action={ticketUpdateAction} className="grid gap-3">

@@ -64,7 +64,7 @@ CSV export: `/api/kurucu/export?type=users|tickets|crm|ledger|security|analytics
 ## 6. Tests
 
 - `tests/unit/founder.test.ts`: metrics, priority, sorting, config diff, finance and AI rules.
-- `tests/e2e/founder.mjs` (50 checks):
+- `tests/e2e/founder.mjs` (71 checks, password reset included):
   - Normal users and visitors get 404 everywhere.
   - A wrong setup code cannot escalate privileges.
   - 2FA is mandatory.
@@ -80,3 +80,24 @@ CSV export: `/api/kurucu/export?type=users|tickets|crm|ledger|security|analytics
   NARJ_DATA_DIR=$(mktemp -d) NARJ_ADMIN_SETUP_CODE=<test-kodu> npm start &
   BASE_URL=http://localhost:3000 SETUP_CODE=<test-kodu> node tests/e2e/founder.mjs
   ```
+
+## Password reset ("Şifremi unuttum")
+
+No email service is used, so no message is sent automatically.
+
+1. The user opens `/sifremi-unuttum` (web login link, or "Parolamı unuttum" in the app) and enters an email.
+   - The response is always the same, so it never reveals whether an account exists.
+   - Requests are rate-limited per IP, and only one request per email address per 24 hours is accepted.
+2. A "Parola sıfırlama talebi" ticket appears in **Gelen kutusu** with high priority, and an alert is raised.
+3. The founder opens the ticket, or **Kullanıcılar → user**, and clicks **"Parola sıfırlama bağlantısı oluştur"**.
+   - This requires sudo re-authentication.
+   - The link is shown once, stays valid for 2 hours and works only once. Only its SHA-256 hash is stored.
+4. The founder sends the link to the account's email address (Copy or "E-postayla gönder" opens the founder's own mail client).
+5. The user sets a new password at `/parola-sifirla`.
+   - All of that user's web and mobile sessions are revoked.
+   - 2FA stays enabled if it was on.
+   - A `password_reset` security event is recorded.
+   - Related tickets are marked solved.
+6. Founder accounts cannot be reset through a link.
+
+The early-access ("Erken erişim") form writes to **CRM → Erken erişim**, not Gelen kutusu. Gelen kutusu shows a banner with the count and a link to it.
